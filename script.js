@@ -3,6 +3,17 @@ const supabaseUrl = 'https://vawvpyzphddhqfpxuupa.supabase.co';
 const supabaseKey = 'sb_publishable_JuBZihBwRx9VOnsqcHOBBw_tI1-ld8T';
 const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
+// HTML 字串轉義輔助函式，防止 XSS 並確保列印與介面渲染安全
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 // 分類選項定義
 let CATEGORIES = [
     "未分類", "母親照顧", "醫療", "食", "交通", "家用"
@@ -1126,9 +1137,15 @@ async function init() {
         });
     }
 
-    // 綁定事件紀錄 textarea 的變更事件
+    // 綁定事件紀錄 textarea 的變更與輸入事件
     const eventNotesTextarea = document.getElementById('event-notes');
+    const eventNotesPrint = document.getElementById('event-notes-print');
+    const eventNotesContainer = document.querySelector('.event-notes-container');
     if (eventNotesTextarea) {
+        eventNotesTextarea.addEventListener('input', (e) => {
+            if (eventNotesPrint) eventNotesPrint.textContent = e.target.value;
+            if (eventNotesContainer) eventNotesContainer.classList.toggle('empty-notes', !e.target.value || e.target.value.trim() === '');
+        });
         eventNotesTextarea.addEventListener('change', (e) => {
             saveEventNotes(e.target.value);
         });
@@ -1140,7 +1157,6 @@ async function init() {
 
     // 綁定當月事件紀錄的展開收合按鈕
     const toggleEventNotesBtn = document.getElementById('toggle-event-notes-btn');
-    const eventNotesContainer = document.querySelector('.event-notes-container');
     if (toggleEventNotesBtn && eventNotesContainer) {
         toggleEventNotesBtn.addEventListener('click', () => {
             const isCollapsed = eventNotesContainer.classList.toggle('collapsed');
@@ -1177,6 +1193,12 @@ async function init() {
 async function saveEventNotes(text) {
     if (text === lastSavedNotes) return;
     lastSavedNotes = text;
+    
+    // 同步更新列印專用顯示區塊
+    const printNotesEl = document.getElementById('event-notes-print');
+    const containerEl = document.querySelector('.event-notes-container');
+    if (printNotesEl) printNotesEl.textContent = text || '';
+    if (containerEl) containerEl.classList.toggle('empty-notes', !text || text.trim() === '');
     
     const noteId = `note_${state.currentMonth}`;
     const statusEl = document.getElementById('event-notes-status');
@@ -1316,9 +1338,17 @@ function renderCurrentMonthData() {
     // 3. 篩選出事件紀錄特殊交易並渲染至事件紀錄文字區
     const noteRecord = cleanedData.find(r => r.id === noteId);
     const eventNotesTextarea = document.getElementById('event-notes');
+    const eventNotesPrint = document.getElementById('event-notes-print');
+    const eventNotesContainer = document.querySelector('.event-notes-container');
     const notesVal = noteRecord ? (noteRecord.customSummary || '') : '';
     if (eventNotesTextarea) {
         eventNotesTextarea.value = notesVal;
+    }
+    if (eventNotesPrint) {
+        eventNotesPrint.textContent = notesVal;
+    }
+    if (eventNotesContainer) {
+        eventNotesContainer.classList.toggle('empty-notes', !notesVal || notesVal.trim() === '');
     }
     lastSavedNotes = notesVal;
 
@@ -1683,8 +1713,9 @@ function renderTable() {
                 const itemTd = `
                     <td>
                         <div class="item-summary" style="display:flex; align-items:center;">
+                            <span class="print-summary-text">${escapeHtml(summaryText)}</span>
                             <input type="text" class="summary-input ${!summaryText ? 'empty' : ''}" 
-                                   data-id="${record.id}" value="${summaryText}" placeholder="點擊輸入備註...">
+                                   data-id="${record.id}" value="${escapeHtml(summaryText)}" placeholder="點擊輸入備註...">
                         </div>
                     </td>
                 `;
@@ -1735,8 +1766,9 @@ function renderTable() {
                 <td>
                     <div class="item-summary" style="display:flex; align-items:center;">
                         ${countHtml}
+                        <span class="print-summary-text">${escapeHtml(displaySummary)}</span>
                         <input type="text" class="summary-input ${!displaySummary ? 'empty' : ''}" 
-                               data-id="${record.id}" value="${displaySummary}" placeholder="點擊輸入摘要...">
+                               data-id="${record.id}" value="${escapeHtml(displaySummary)}" placeholder="點擊輸入摘要...">
                     </div>
                 </td>
             `;
@@ -2068,16 +2100,17 @@ function updateSummary() {
             }
         });
         
-        // 1. 上方墊款區：維持只呈現「瑗家用墊款」這個歸屬的獨立統計
+        // 1. 上方墊款區：維持只呈現「瑗家用墊款」這個歸屬的獨立統計 (結構與家庭開支完全統一)
         if (u === '瑗家用墊款') {
             householdHtml += `
-                <div style="margin-bottom: 1rem; border-bottom: 1px dashed #e2e8f0; padding-bottom: 0.75rem;">
-                    <h4 style="font-size: 0.95rem; color: #4a5568; margin-top: 0.5rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
-                        <span>📋 ${u}</span>
-                        <span style="font-weight: bold; color: #2b6cb0;">NT$ ${uTotal}</span>
-                    </h4>
-                    <div class="summary-list" style="margin-bottom: 0px;">
-                        ${listHtml || '<div style="font-size:0.85rem; color:#a0aec0; padding: 0.25rem 0;">當月尚無此項交易</div>'}
+                <div style="margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <h3 style="font-size: 1.05rem; color: #2b6cb0; margin-top: 0; margin-bottom: 0.5rem; border-bottom: 2px solid #3182ce; padding-bottom: 4px; font-weight: bold;">${u}</h3>
+                    <div class="summary-list">
+                        ${listHtml || '<div style="font-size:0.85rem; color:#a0aec0; padding: 0.5rem 0;">當月尚無此項交易</div>'}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-weight: bold; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cbd5e0; font-size: 0.95rem; color: #2d3748;">
+                        <span>小計</span>
+                        <span>NT$ ${uTotal}</span>
                     </div>
                 </div>
             `;
@@ -2107,10 +2140,10 @@ function updateSummary() {
         }
     }
 
-    // 渲染上方墊款區
-    const summaryList = document.getElementById('summary-list');
-    if (summaryList) {
-        summaryList.innerHTML = householdHtml || '<div style="font-size:0.9rem; color:#a0aec0; padding:1rem; text-align:center;">當月尚無墊款交易</div>';
+    // 渲染上方墊款區 (結構與下方完全一致)
+    const householdContainer = document.getElementById('household-sections-container') || document.getElementById('summary-list');
+    if (householdContainer) {
+        householdContainer.innerHTML = householdHtml || '<div style="font-size:0.9rem; color:#a0aec0; padding:1rem; text-align:center;">當月尚無墊款交易</div>';
     }
     
     // 渲染下方家庭開支區
@@ -2724,12 +2757,14 @@ document.getElementById('confirm-pdf-btn').addEventListener('click', () => {
     const showHousehold = document.getElementById('pdf-opt-household').checked;
     const showFamily = document.getElementById('pdf-opt-family').checked;
     const showCombined = document.getElementById('pdf-opt-combined').checked;
+    const showNotes = document.getElementById('pdf-opt-notes') ? document.getElementById('pdf-opt-notes').checked : true;
     const excludePrivate = document.getElementById('pdf-opt-exclude-private').checked;
 
     // 動態加上或移除 print-hidden class
     const secHousehold = document.getElementById('print-section-household');
     const secFamily = document.getElementById('print-section-family');
     const secCombined = document.getElementById('print-section-combined');
+    const secNotes = document.querySelector('.event-notes-container');
 
     if (secHousehold) {
         secHousehold.classList.toggle('print-hidden', !showHousehold);
@@ -2739,6 +2774,9 @@ document.getElementById('confirm-pdf-btn').addEventListener('click', () => {
     }
     if (secCombined) {
         secCombined.classList.toggle('print-hidden', !showCombined);
+    }
+    if (secNotes) {
+        secNotes.classList.toggle('print-hidden', !showNotes);
     }
 
     // 記住原本所在的頁籤與標題
@@ -2789,6 +2827,7 @@ document.getElementById('confirm-pdf-btn').addEventListener('click', () => {
         if (secHousehold) secHousehold.classList.remove('print-hidden');
         if (secFamily) secFamily.classList.remove('print-hidden');
         if (secCombined) secCombined.classList.remove('print-hidden');
+        if (secNotes) secNotes.classList.remove('print-hidden');
 
         renderTable();
         updateSummary();

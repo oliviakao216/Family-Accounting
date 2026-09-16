@@ -625,21 +625,22 @@ body {
     /* 設定為直式列印，並留出適當邊距 */
     @page { 
         size: portrait; 
-        margin: 1cm; 
+        margin: 0.8cm 1cm; 
     }
     
-    /* 徹底解決手機列印下 overflow 與定位導致無法跨頁分頁、產生空白首頁的 Bug */
+    /* 徹底解決 overflow 與定位導致無法跨頁分頁、產生空白首頁的問題 */
     html, body, .app-container, .content-wrapper, .main-content, .table-container {
         position: static !important;
         overflow: visible !important;
         height: auto !important;
         max-height: none !important;
         background: white !important;
+        color: #1a202c !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
     
-    /* 隱藏所有按鈕、頁籤、設定按鈕、手機版收合按鈕 */
+    /* 隱藏所有操作按鈕、頁籤、設定與提示訊息 */
     button, .primary-btn, .secondary-btn, .tabs, .delete-btn, .edit-btn, #help-btn, #settings-btn, #mobile-sidebar-toggle { 
         display: none !important; 
     }
@@ -649,46 +650,126 @@ body {
         display: none !important; 
     }
     
-    /* 將左右並排改為上下排列，並寬度滿版，讓 PDF 在直式下更好閱讀 */
+    /* 頂部 Header 緊湊化排版 */
+    .header {
+        padding: 0 0 0.4rem 0 !important;
+        margin-bottom: 0.6rem !important;
+        border-bottom: 2px solid #2b6cb0 !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+    }
+    .header h1 {
+        font-size: 1.25rem !important;
+        margin: 0 !important;
+        color: #2b6cb0 !important;
+    }
+    .header h1 span {
+        display: none !important;
+    }
+    
+    /* 將左右並排改為上下排列 */
     .content-wrapper { 
         display: block !important; 
     }
     
-    /* 強制在列印時展開統計小計內容，否則在手機版列印時會因收合而完全空白 */
+    /* 強制在列印時展開統計內容 */
     #sidebar-content {
         display: block !important;
     }
     
+    /* 側邊欄統計區塊緊湊化，解除整大塊不分頁導致首頁空白的問題 */
     .sidebar { 
         width: 100% !important;
-        margin-bottom: 1rem !important; 
-        padding: 0.75rem !important;
+        margin-bottom: 0.6rem !important; 
+        padding: 0 !important;
         box-shadow: none !important; 
-        border: 2px solid #e2e8f0 !important; 
-        page-break-inside: avoid; 
+        border: none !important; 
+        background: transparent !important;
+        page-break-inside: auto !important; 
     }
     
-    /* 縮小列印時的統計卡片高度與邊距，防止佔用過多第一頁版面 */
+    /* 各統計小計卡片排版 */
+    #print-section-household, #print-section-family, #print-section-combined {
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 6px !important;
+        padding: 0.4rem 0.75rem !important;
+        margin-bottom: 0.4rem !important;
+        page-break-inside: avoid !important;
+    }
+    
     .sidebar h2 {
-        font-size: 1.1rem !important;
-        margin-bottom: 0.5rem !important;
-        padding-bottom: 0.25rem !important;
+        font-size: 0.95rem !important;
+        margin: 0 0 0.35rem 0 !important;
+        padding: 0 0 0.2rem 0 !important;
+        color: #2d3748 !important;
+        border-bottom: 1px solid #cbd5e0 !important;
     }
+    
     .summary-list {
-        gap: 0.4rem !important;
-        margin-bottom: 0.5rem !important;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 0.3rem 0.6rem !important;
+        margin-bottom: 0.35rem !important;
+        width: 100% !important;
     }
+    
     .summary-item {
-        padding: 0.4rem 0.6rem !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        padding: 0.25rem 0.5rem !important;
+        font-size: 10.5px !important;
+        background: #ffffff !important;
+        border: 1px solid #edf2f7 !important;
+        border-radius: 4px !important;
+        box-shadow: none !important;
+        min-width: 0 !important;
+        white-space: nowrap !important;
     }
+    .summary-label {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.35rem !important;
+        font-size: 10.5px !important;
+        white-space: nowrap !important;
+    }
+    .cat-dot {
+        width: 8px !important;
+        height: 8px !important;
+        flex-shrink: 0 !important;
+    }
+    .summary-value {
+        font-size: 10.5px !important;
+        font-weight: bold !important;
+        white-space: nowrap !important;
+        color: #2d3748 !important;
+        margin-left: 0.3rem !important;
+    }
+    
+    /* 總計方塊去除厚重黑底/深綠底大色塊，改為清爽高雅的報表風格 */
     .total-box {
-        padding: 0.75rem !important;
-        margin-top: 0.5rem !important;
-        margin-bottom: 0.5rem !important;
+        padding: 0.35rem 0.6rem !important;
+        margin: 0.25rem 0 0 0 !important;
+        background: #edf2f7 !important;
+        border: 1px solid #cbd5e0 !important;
+        border-radius: 4px !important;
+        color: #2d3748 !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+    }
+    .total-box span {
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        color: #4a5568 !important;
     }
     .total-box h3 {
-        font-size: 1.3rem !important;
-        margin-top: 0.25rem !important;
+        font-size: 1.05rem !important;
+        margin: 0 !important;
+        color: #1a202c !important;
+        font-weight: bold !important;
     }
     
     .main-content { 
@@ -698,42 +779,259 @@ body {
         padding: 0 !important; 
     }
     
-    /* 讓下拉選單和輸入框看起來像純文字，並允許換行，不要死撐寬度 */
-    select, input { 
+    .main-header {
+        margin-bottom: 0.4rem !important;
+    }
+    .main-header h2 {
+        font-size: 1rem !important;
+        color: #2d3748 !important;
+    }
+    
+    .cashflow-section, .expense-section {
+        margin-bottom: 0.8rem !important;
+    }
+    .cashflow-section h3, .expense-section h3 {
+        font-size: 0.95rem !important;
+        margin: 0.2rem 0 !important;
+    }
+    
+    /* 隱藏表頭的排序圖示，讓表頭簡潔不換行 */
+    .sort-icon {
+        display: none !important;
+    }
+    
+    /* 讓下拉選單和輸入框一視同仁地採用統一字體與大小 */
+    select, input, .cat-select, .usage-select { 
         border: none !important; 
         background: transparent !important; 
         -webkit-appearance: none !important; 
         appearance: none !important; 
-        color: black !important; 
+        color: #1a202c !important; 
         padding: 0 !important; 
-        font-weight: 500;
+        font-weight: 500 !important;
+        font-size: 10.5px !important;
+        line-height: 1.35 !important;
         width: 100% !important;
         max-width: none !important;
         white-space: normal !important;
+        min-width: 0 !important;
     }
     
-    /* 縮小表格字體與間距，並解除手機版的最小寬度限制，以完全塞進直式 A4 中 */
+    /* 付款方式弱化為純文字，不再強調 */
+    .bank-tag {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        font-size: 10.5px !important;
+        font-weight: normal !important;
+        color: #718096 !important;
+        box-shadow: none !important;
+        display: inline !important;
+    }
+    
+    /* 表格排版精細化：一視同仁，消除無謂留白 */
     .transaction-table { 
         min-width: auto !important;
         width: 100% !important;
-        font-size: 11px !important; 
+        font-size: 10.5px !important; 
         page-break-inside: auto; 
+        border-collapse: collapse !important;
+        table-layout: auto !important;
     }
-    .transaction-table th, .transaction-table td {
-        padding: 6px 4px !important;
-        white-space: normal !important; /* 允許內容換行，防止撐寬 */
-        min-width: auto !important; /* 解除手機版設定的 140px/80px 最小寬度限制，防止撐寬被切 */
+    .transaction-table th {
+        background: #edf2f7 !important;
+        color: #2d3748 !important;
+        font-weight: 700 !important;
+        padding: 4px 4px !important;
+        border: 1px solid #cbd5e0 !important;
+        font-size: 10.5px !important;
+        white-space: nowrap !important;
+    }
+    .transaction-table td {
+        padding: 4px 4px !important;
+        border: 1px solid #e2e8f0 !important;
+        font-size: 10.5px !important;
+        line-height: 1.35 !important;
+        vertical-align: middle !important;
+    }
+    
+    /* 家庭開支明細表格欄位寬度精確分配 (消除付款方式過寬留白，將空間留給明細與摘要) */
+    .expense-section .transaction-table th:nth-child(1),
+    .expense-section .transaction-table td:nth-child(1) {
+        width: 38px !important;
+        max-width: 42px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        color: #718096 !important;
+    }
+    .expense-section .transaction-table th:nth-child(2),
+    .expense-section .transaction-table td:nth-child(2) {
+        width: 38px !important;
+        max-width: 42px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+    .expense-section .transaction-table th:nth-child(3),
+    .expense-section .transaction-table td:nth-child(3) {
+        width: 120px !important;
+        min-width: 90px !important;
+        text-align: left !important;
+        word-break: break-word !important;
+    }
+    .expense-section .transaction-table th:nth-child(4),
+    .expense-section .transaction-table td:nth-child(4) {
+        width: 60px !important;
+        max-width: 68px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+    .expense-section .transaction-table th:nth-child(5),
+    .expense-section .transaction-table td:nth-child(5) {
+        width: 38px !important;
+        max-width: 42px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+    .expense-section .transaction-table th:nth-child(6),
+    .expense-section .transaction-table td:nth-child(6) {
+        width: 82px !important;
+        max-width: 92px !important;
+        text-align: center !important;
+        font-size: 10.5px !important;
+        word-break: break-word !important;
+    }
+    .expense-section .transaction-table th:nth-child(7),
+    .expense-section .transaction-table td:nth-child(7) {
+        width: 58px !important;
+        max-width: 65px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .expense-section .transaction-table th:nth-child(8),
+    .expense-section .transaction-table td:nth-child(8) {
+        width: auto !important;
+        text-align: left !important;
+        word-break: break-word !important;
+    }
+    
+    /* 現金流明細表格欄位寬度分配 */
+    .cashflow-section .transaction-table th:nth-child(1),
+    .cashflow-section .transaction-table td:nth-child(1) {
+        width: 38px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        color: #718096 !important;
+    }
+    .cashflow-section .transaction-table th:nth-child(2),
+    .cashflow-section .transaction-table td:nth-child(2) {
+        width: 38px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+    }
+    .cashflow-section .transaction-table th:nth-child(3),
+    .cashflow-section .transaction-table td:nth-child(3) {
+        width: 140px !important;
+        text-align: left !important;
+        word-break: break-word !important;
+    }
+    .cashflow-section .transaction-table th:nth-child(4),
+    .cashflow-section .transaction-table td:nth-child(4) {
+        width: 110px !important;
+        text-align: left !important;
+        word-break: break-word !important;
+    }
+    .cashflow-section .transaction-table th:nth-child(5),
+    .cashflow-section .transaction-table td:nth-child(5) {
+        width: 65px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .cashflow-section .transaction-table th:nth-child(6),
+    .cashflow-section .transaction-table td:nth-child(6) {
+        width: auto !important;
+        text-align: left !important;
+        word-break: break-word !important;
+    }
+
+    .detail-text {
+        min-width: auto !important;
+        font-weight: 500 !important;
+        color: #2d3748 !important;
     }
     .amount {
-        font-size: 11px !important;
+        font-size: 10.5px !important;
         font-family: monospace;
+        font-weight: 600 !important;
+        white-space: nowrap !important;
     }
-    tr { page-break-inside: avoid; page-break-after: auto; }
+    tr { 
+        page-break-inside: avoid !important; 
+    }
     
+    /* 現金流小計列 */
+    .cashflow-summary-bar {
+        background: #f7fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        padding: 0.3rem 0.5rem !important;
+        font-size: 10px !important;
+        margin-top: 0.3rem !important;
+        page-break-inside: avoid !important;
+    }
+    
+    /* 摘要欄位列印排版：隱藏單行輸入框，改以純文字區塊完整換行印出全部內容 */
+    .summary-input {
+        display: none !important;
+    }
+    .print-summary-text {
+        display: inline-block !important;
+        width: 100% !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        font-size: 10.5px !important;
+        line-height: 1.3 !important;
+        color: #1a202c !important;
+    }
+
+    /* 當月事件紀錄區塊在列印時強制展開並美化排版 */
+    .event-notes-container {
+        display: block !important;
+        margin-top: 0.4rem !important;
+        margin-bottom: 0.4rem !important;
+        padding: 0.4rem 0.6rem !important;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e0 !important;
+        border-radius: 4px !important;
+        page-break-inside: avoid !important;
+    }
+    .event-notes-container #toggle-event-notes-btn,
+    .event-notes-container #event-notes-status {
+        display: none !important;
+    }
+    .event-notes-container #event-notes {
+        display: none !important;
+    }
+    .print-notes-display {
+        display: block !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        font-size: 10.5px !important;
+        line-height: 1.35 !important;
+        color: #2d3748 !important;
+    }
+    .event-notes-container.empty-notes {
+        display: none !important;
+    }
+
     /* 讓使用者可以選擇隱藏特定的列印區塊 */
     .print-hidden {
         display: none !important;
     }
+}
+
+/* 列印專用摘要與事件紀錄（常規網頁畫面下隱藏） */
+.print-summary-text,
+.print-notes-display {
+    display: none;
 }
 
 @keyframes spin {

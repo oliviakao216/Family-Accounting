@@ -76,9 +76,8 @@
                 <div id="sidebar-content">
                     <div id="print-section-household">
                         <h2>📊 瑗家用墊款分類小計</h2>
-                        <div class="summary-list" id="summary-list">
-                            <!-- 分類小計會由 JS 動態生成 -->
-                        </div>
+                        <!-- 瑗家用墊款動態渲染區 (結構與家庭開支統一) -->
+                        <div id="household-sections-container"></div>
                         <div class="total-box" style="margin-bottom: 1rem;">
                             <span>總支出</span>
                             <h3 id="grand-total">NT$ 0</h3>
@@ -118,7 +117,7 @@
                     </div>
 
                     <!-- 當月事件紀錄區塊 (由右側上方移至左下角) -->
-                    <div class="event-notes-container collapsed print-hidden" style="margin-top: 1.5rem; margin-bottom: 0.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative;">
+                    <div class="event-notes-container collapsed" style="margin-top: 1.5rem; margin-bottom: 0.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                             <label for="event-notes" style="font-weight: bold; color: #2d3748; font-size: 0.9rem; display: flex; align-items: center; gap: 0.3rem; margin: 0;">
                                 📝 當月事件紀錄 <span style="font-size: 0.75rem; color: #a0aec0; font-weight: normal;">(自動同步)</span>
@@ -129,8 +128,10 @@
                             </div>
                         </div>
                         <textarea id="event-notes" placeholder="在此輸入本月特殊事件紀錄..." 
-                                  style="width: 100%; border: 1px solid #cbd5e0; border-radius: 6px; padding: 0.5rem; font-size: 0.85rem; line-height: 1.4; resize: vertical; min-height: 60px; max-height: 120px; overflow-y: auto; outline: none; box-sizing: border-box; display: block; font-family: inherit; background-color: #ffffff;"
+                                  style="width: 100%; border: 1px solid #cbd5e0; border-radius: 6px; padding: 0.5rem; font-size: 0.85rem; line-height: 1.4; resize: vertical; min-height: 80px; overflow-y: auto; outline: none; box-sizing: border-box; display: block; font-family: inherit; background-color: #ffffff;"
                                   rows="3"></textarea>
+                        <!-- 列印/PDF 匯出時專用純文字完整顯示區塊 -->
+                        <div id="event-notes-print" class="print-notes-display" style="display: none; white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; line-height: 1.4; color: #2d3748; padding-top: 4px;"></div>
                     </div>
                 </div>
             </aside>
@@ -219,7 +220,7 @@
         
         <!-- 畫面最下方頁尾 -->
         <footer style="text-align: center; padding: 1.5rem 0 0.5rem 0; color: #a0aec0; font-size: 0.75rem;">
-            系統更新時間：2026-09-01 19:36
+            系統更新時間：2026-09-17 00:04
         </footer>
     </div>
 
@@ -434,6 +435,9 @@
                 </label>
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;">
                     <input type="checkbox" id="pdf-opt-combined" checked style="width: auto;"> 🔗 合併總計 (瑗家用墊款 + 家庭開支 (綉瑄))
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;">
+                    <input type="checkbox" id="pdf-opt-notes" checked style="width: auto;"> 📝 包含當月事件紀錄
                 </label>
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; color: #e53e3e; font-weight: bold; border-top: 1px dashed #cbd5e0; padding-top: 0.5rem; margin-top: 0.25rem;">
                     <input type="checkbox" id="pdf-opt-exclude-private" checked style="width: auto;"> 🚫 PDF 排除「私用」明細資料
