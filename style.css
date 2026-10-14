@@ -190,6 +190,11 @@ body {
     margin-top: 0.5rem;
 }
 
+/* 當月未勾選宗親會發票時隱藏統計區塊 */
+#household-invoice-box.is-hidden {
+    display: none !important;
+}
+
 /* Main Content & Table */
 .main-content {
     background: var(--card-bg);
@@ -640,8 +645,8 @@ body {
         print-color-adjust: exact;
     }
     
-    /* 隱藏所有操作按鈕、頁籤、設定與提示訊息 */
-    button, .primary-btn, .secondary-btn, .tabs, .delete-btn, .edit-btn, #help-btn, #settings-btn, #mobile-sidebar-toggle { 
+    /* 隱藏所有操作按鈕、頁籤、設定、提示訊息，以及未勾選的宗親會發票區塊 */
+    button, .primary-btn, .secondary-btn, .tabs, .delete-btn, .edit-btn, #help-btn, #settings-btn, #mobile-sidebar-toggle, #household-invoice-box.is-hidden { 
         display: none !important; 
     }
     

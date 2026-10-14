@@ -1558,8 +1558,12 @@ async function updateRecordInDb(id, updates) {
         writeLog(logContent);
     }
     
-    // 再次更新年度發票小計
-    updateYearInvoiceTotal();
+    // 再次更新年度發票小計 (若有異動摘要且涉及宗親會標記，刷新年度快取)
+    const isCustomSummaryUpdated = updates.customSummary !== undefined;
+    if (isCustomSummaryUpdated) {
+        cachedInvoiceYearTotal = null;
+    }
+    updateYearInvoiceTotal(isCustomSummaryUpdated);
 }
 
 async function deleteRecordInDb(id) {
@@ -1581,7 +1585,8 @@ async function deleteRecordInDb(id) {
     writeLog(logContent);
 
     // 再次更新年度發票小計
-    updateYearInvoiceTotal();
+    cachedInvoiceYearTotal = null;
+    updateYearInvoiceTotal(true);
 }
 
 // 渲染表格
@@ -2179,7 +2184,24 @@ function updateSummary() {
     // 上方總計 (瑗家用墊款)
     grandTotalEl.textContent = `NT$ ${totalHouseholdGrand}`;
     
-    // 宗親會發票
+    // 宗親會發票區塊顯示/隱藏控制：當月只要有任何一筆勾選宗親會才顯示，否則在總計區塊完全隱藏
+    const hasClanInvoice = state.bankRecords.some(r => r.customSummary && (r.customSummary.includes(' [發票]') || r.customSummary.includes(' [宗親會]')));
+    const hhInvoiceBox = document.getElementById('household-invoice-box');
+    const hhGrandBox = document.getElementById('household-grand-box');
+
+    if (hhInvoiceBox) {
+        if (hasClanInvoice) {
+            hhInvoiceBox.classList.remove('is-hidden');
+            hhInvoiceBox.style.display = 'block';
+            if (hhGrandBox) hhGrandBox.style.marginBottom = '1rem';
+        } else {
+            hhInvoiceBox.classList.add('is-hidden');
+            hhInvoiceBox.style.display = 'none';
+            if (hhGrandBox) hhGrandBox.style.marginBottom = '2rem';
+        }
+    }
+
+    // 宗親會發票當月合計金額
     const hhInvoiceEl = document.getElementById('household-invoice-total');
     if (hhInvoiceEl) hhInvoiceEl.textContent = `NT$ ${householdInvoiceTotal}`;
     
@@ -2255,8 +2277,10 @@ function updateSummary() {
         cashflowSummaryBar.innerHTML = barHtml;
     }
 
-    // 更新年度發票合計 (使用快取，同一年內切換月份不重複請求雲端)
-    updateYearInvoiceTotal();
+    // 更新年度發票合計 (當月有勾選宗親會時才需要查詢與更新)
+    if (hasClanInvoice) {
+        updateYearInvoiceTotal();
+    }
 }
 
 // 年度發票快取變數
