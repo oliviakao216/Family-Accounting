@@ -386,24 +386,39 @@
 
     <!-- 使用記錄彈窗 (Modal) -->
     <div id="logs-modal" class="modal">
-        <div class="modal-content" style="max-width: 650px; padding: 2rem; border-radius: var(--radius-lg);">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #edf2f7; padding-bottom: 0.75rem; margin-bottom: 1rem;">
-                <h3 style="color: var(--primary-color); margin: 0;">📋 系統使用記錄 (Log)</h3>
+        <div class="modal-content" style="max-width: 800px; padding: 1.75rem; border-radius: var(--radius-lg); width: 95%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #edf2f7; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                    <h3 style="color: var(--primary-color); margin: 0;">📋 系統使用記錄 (Log)</h3>
+                    <span id="logs-count-badge" style="font-size: 0.8rem; color: #4a5568; background: #edf2f7; padding: 0.2rem 0.6rem; border-radius: 12px; font-weight: 500;">共 0 筆</span>
+                </div>
                 <button id="close-logs-btn" style="border-radius: 50%; width: 28px; height: 28px; border: none; cursor: pointer; background: #e2e8f0; color: #4a5568; font-weight: bold; font-size: 0.9rem; display: flex; justify-content: center; align-items: center;">✕</button>
             </div>
+
+            <!-- 控制工具列：月份篩選與提示文字 -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; background: #f8fafc; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #edf2f7;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label for="logs-month-selector" style="font-size: 0.85rem; font-weight: bold; color: var(--text-secondary);">📅 篩選月份：</label>
+                    <select id="logs-month-selector" class="cat-select" style="font-size: 0.85rem; padding: 0.25rem 0.6rem; width: auto; margin: 0; background: white; border: 1px solid #cbd5e0; border-radius: 4px;"></select>
+                </div>
+                <div style="font-size: 0.75rem; color: #718096;">
+                    💡 滑鼠移至 IP 可顯示設定之名稱，點擊可編輯備註
+                </div>
+            </div>
             
-            <div style="max-height: 400px; overflow-y: auto; border: 1px solid #edf2f7; border-radius: 8px;">
+            <div style="max-height: 420px; overflow-y: auto; border: 1px solid #edf2f7; border-radius: 8px;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
                     <thead>
                         <tr style="background: #edf2f7; color: #4a5568; font-weight: bold; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; width: 140px;">時間</th>
-                            <th style="padding: 0.75rem; width: 120px;">修改者 IP</th>
+                            <th style="padding: 0.75rem; width: 140px; white-space: nowrap;">時間</th>
+                            <th style="padding: 0.75rem; width: 90px; white-space: nowrap; text-align: center;">裝置</th>
+                            <th style="padding: 0.75rem; width: 130px; white-space: nowrap;">修改者 IP</th>
                             <th style="padding: 0.75rem;">修改內容</th>
                         </tr>
                     </thead>
                     <tbody id="logs-table-body">
                         <tr>
-                            <td colspan="3" style="text-align: center; color: #a0aec0; padding: 2rem;">正在載入使用記錄...</td>
+                            <td colspan="4" style="text-align: center; color: #a0aec0; padding: 2rem;">正在載入使用記錄...</td>
                         </tr>
                     </tbody>
                 </table>

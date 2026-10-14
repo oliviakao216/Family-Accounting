@@ -673,13 +673,32 @@ async function getCachedUserIp() {
     return state.userIp;
 }
 
-// 寫入日誌到 Supabase logs 資料表
+// 取得設備類型 (電腦、手機、平板)
+function getDeviceType() {
+    const ua = navigator.userAgent;
+    // 平板偵測：
+    // 1. iPad 關鍵字
+    // 2. iOS 13+ iPad 在 Safari 預設回傳 MacIntel，但 navigator.maxTouchPoints > 1
+    // 3. Android 平板通常 User-Agent 包含 "Android" 但不含 "Mobile"
+    // 4. 其他常見平板關鍵字 Tablet / PlayBook / Silk
+    const isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroidTablet = /Android/i.test(ua) && !/Mobile/i.test(ua);
+    const isTablet = isIPad || isAndroidTablet || /Tablet|PlayBook|Silk/i.test(ua);
+    
+    if (isTablet) return '📟 平板';
+    if (/Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return '📱 手機';
+    return '💻 電腦';
+}
+
+// 寫入日誌到 Supabase logs 資料表 (自動附加裝置類型：電腦、手機、平板)
 async function writeLog(content) {
     try {
         const ip = await getCachedUserIp();
+        const device = getDeviceType();
+        const fullContent = `[${device}] ${content}`;
         const { error } = await supabaseClient.from('logs').insert([{
             ip: ip,
-            content: content
+            content: fullContent
         }]);
         if (error) throw error;
     } catch (e) {
@@ -731,16 +750,22 @@ async function logPageView(pageName) {
     }
 }
 
-// 載入並渲染最近 100 筆系統使用日誌
+// 全域日誌資料快取
+let cachedAllLogs = [];
+let cachedIpMap = {};
+
+// 載入並渲染系統使用日誌 (分月份篩選、裝置類型辨識、IP 懸停提示)
 async function loadAndRenderLogs() {
     const logsBody = document.getElementById('logs-table-body');
+    const logsCountBadge = document.getElementById('logs-count-badge');
+    const monthSelectorEl = document.getElementById('logs-month-selector');
     if (!logsBody) return;
     
-    logsBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #a0aec0; padding: 2rem;">正在載入使用記錄...</td></tr>`;
+    logsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #a0aec0; padding: 2rem;">正在載入使用記錄...</td></tr>`;
     
     try {
         // 1. 同步從雲端 transactions 表下載最新的 IP 角色別名配置 (id = 'ip_roles_config')
-        let ipMap = {};
+        cachedIpMap = {};
         try {
             const { data: configData, error: configError } = await supabaseClient
                 .from('transactions')
@@ -749,71 +774,193 @@ async function loadAndRenderLogs() {
                 .maybeSingle();
                 
             if (!configError && configData) {
-                ipMap = JSON.parse(configData.custom_summary || '{}');
+                cachedIpMap = JSON.parse(configData.custom_summary || '{}');
             }
         } catch (configErr) {
             console.error("載入雲端 IP 角色配置失敗，改用空配置：", configErr);
         }
 
-        // 2. 載入並渲染最近 100 筆使用日誌
+        // 2. 從雲端載入所有使用日誌 (不設 100 筆限制，完整載入歷史資料)
         const { data, error } = await supabaseClient
             .from('logs')
             .select('*')
-            .order('created_at', { ascending: false })
-            .limit(100);
+            .order('created_at', { ascending: false });
             
         if (error) throw error;
         
-        if (!data || data.length === 0) {
-            logsBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #a0aec0; padding: 2rem;">目前尚無使用記錄。</td></tr>`;
+        cachedAllLogs = data || [];
+        
+        if (cachedAllLogs.length === 0) {
+            logsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #a0aec0; padding: 2rem;">目前尚無使用記錄。</td></tr>`;
+            if (logsCountBadge) logsCountBadge.textContent = '共 0 筆';
+            if (monthSelectorEl) monthSelectorEl.innerHTML = '<option value="ALL">全部月份 (0 筆)</option>';
             return;
         }
-        
-        logsBody.innerHTML = data.map(log => {
-            const date = new Date(log.created_at);
-            const formattedTime = date.toLocaleString('zh-TW', { hour12: false });
-            const ip = log.ip || '未知';
-            const displayName = ipMap[ip] || ip;
-            
-            return `
-                <tr style="border-bottom: 1px solid #edf2f7;">
-                    <td style="padding: 0.75rem; color: #4a5568; font-family: monospace; white-space: nowrap;">${formattedTime}</td>
-                    <td class="log-ip-cell" data-ip="${ip}" title="${ip}" style="padding: 0.75rem; color: #4a5568; font-family: monospace; white-space: nowrap; user-select: text; cursor: pointer;">${displayName}</td>
-                    <td style="padding: 0.75rem; color: #2d3748; white-space: pre-wrap; word-break: break-all;">${log.content || ''}</td>
-                </tr>
-            `;
-        }).join('');
 
-        // 綁定隱蔽的點擊事件以設定 IP 角色別名
-        logsBody.querySelectorAll('.log-ip-cell').forEach(cell => {
-            cell.addEventListener('click', async (e) => {
-                const clickedIp = e.currentTarget.getAttribute('data-ip');
-                if (clickedIp === '未知' || clickedIp === '未知 IP') return;
-                
-                const currentRole = ipMap[clickedIp] || '無備註';
-                const newRole = prompt(`IP [${clickedIp}] 目前角色備忘：[${currentRole}]\n\n若要修改或新增，請在下方輸入新備註（輸入空白或留空則為刪除備註）：`, currentRole === '無備註' ? '' : currentRole);
-                if (newRole === null) return; // 點擊取消
-                
-                const cleanRole = newRole.trim();
-                if (cleanRole === '') {
-                    delete ipMap[clickedIp];
-                } else {
-                    ipMap[clickedIp] = cleanRole;
-                }
-                
-                try {
-                    await saveIpMapToDb(ipMap);
-                    loadAndRenderLogs(); // 重新載入渲染以即時更新畫面
-                } catch (err) {
-                    console.error('儲存 IP 角色備忘至雲端失敗:', err);
-                    alert('儲存至雲端失敗：' + err.message);
-                }
-            });
+        // 3. 彙整所有出現過的月份 (格式: YYYY-MM)
+        const monthCounts = {};
+        cachedAllLogs.forEach(log => {
+            if (log.created_at) {
+                const date = new Date(log.created_at);
+                const ym = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+            }
         });
+
+        // 產生月份下拉選項
+        const sortedMonths = Object.keys(monthCounts).sort().reverse();
+        if (monthSelectorEl) {
+            let optionsHtml = `<option value="ALL">全部月份 (共 ${cachedAllLogs.length} 筆)</option>`;
+            sortedMonths.forEach(ym => {
+                const parts = ym.split('-');
+                optionsHtml += `<option value="${ym}">${parts[0]} 年 ${parts[1]} 月 (${monthCounts[ym]} 筆)</option>`;
+            });
+            
+            // 記住使用者目前所選月份，若無則預設選取當前主選單對應的月份或最新月份
+            const currentSelected = monthSelectorEl.value;
+            monthSelectorEl.innerHTML = optionsHtml;
+            
+            // 如果主畫面的當前月份存在於列表中，預設選取當前月份，否則選取最新月份
+            const mainAppYm = (state.currentMonth && state.currentMonth.length === 6)
+                ? `${state.currentMonth.substring(0, 4)}-${state.currentMonth.substring(4, 6)}`
+                : null;
+                
+            if (currentSelected && (currentSelected === 'ALL' || sortedMonths.includes(currentSelected))) {
+                monthSelectorEl.value = currentSelected;
+            } else if (mainAppYm && sortedMonths.includes(mainAppYm)) {
+                monthSelectorEl.value = mainAppYm;
+            } else if (sortedMonths.length > 0) {
+                monthSelectorEl.value = sortedMonths[0];
+            } else {
+                monthSelectorEl.value = 'ALL';
+            }
+            
+            // 綁定月份下拉切換事件 (若尚未綁定)
+            if (!monthSelectorEl.dataset.hasListener) {
+                monthSelectorEl.dataset.hasListener = 'true';
+                monthSelectorEl.addEventListener('change', () => {
+                    renderFilteredLogs();
+                });
+            }
+        }
+
+        // 4. 依照選取的月份進行渲染
+        renderFilteredLogs();
+
     } catch (err) {
         console.error("載入日誌失敗：", err);
-        logsBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #e53e3e; padding: 2rem;">❌ 載入日誌失敗！<br><br>請確認是否已於 Supabase 資料庫中建立「logs」資料表。<br>且確認其 API 權限為公開允許讀取/寫入。</td></tr>`;
+        logsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #e53e3e; padding: 2rem;">❌ 載入日誌失敗！<br><br>請確認網路連線是否正常。</td></tr>`;
     }
+}
+
+// 根據所選月份篩選並渲染日誌
+function renderFilteredLogs() {
+    const logsBody = document.getElementById('logs-table-body');
+    const logsCountBadge = document.getElementById('logs-count-badge');
+    const monthSelectorEl = document.getElementById('logs-month-selector');
+    if (!logsBody) return;
+
+    const selectedMonth = monthSelectorEl ? monthSelectorEl.value : 'ALL';
+    
+    let filtered = cachedAllLogs;
+    if (selectedMonth && selectedMonth !== 'ALL') {
+        filtered = cachedAllLogs.filter(log => {
+            if (!log.created_at) return false;
+            const date = new Date(log.created_at);
+            const ym = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            return ym === selectedMonth;
+        });
+    }
+
+    if (logsCountBadge) {
+        logsCountBadge.textContent = `共 ${filtered.length} 筆`;
+    }
+
+    if (filtered.length === 0) {
+        logsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #a0aec0; padding: 2rem;">該月份尚無使用記錄。</td></tr>`;
+        return;
+    }
+
+    logsBody.innerHTML = filtered.map(log => {
+        const date = new Date(log.created_at);
+        const formattedTime = date.toLocaleString('zh-TW', { hour12: false });
+        const ip = log.ip || '未知';
+        
+        // 暱稱：滑鼠懸停 (hover) 提示顯示，不直接印在欄位文字上
+        const hasNick = Boolean(cachedIpMap[ip]);
+        const nickName = cachedIpMap[ip] || '';
+        const ipTitle = hasNick 
+            ? `👤 名稱備忘：${nickName}\n（點擊可修改備註）` 
+            : `尚未設定名稱\n（點擊可為此 IP 設定備忘）`;
+        
+        // 解析裝置類型 (電腦 / 手機 / 平板)
+        let device = '-';
+        let displayContent = escapeHtml(log.content || '');
+        const deviceMatch = displayContent.match(/^\[(💻 電腦|📱 手機|📟 平板)\]\s*/);
+        if (deviceMatch) {
+            device = deviceMatch[1];
+            displayContent = displayContent.slice(deviceMatch[0].length);
+        }
+
+        // 裝置標籤徽章顏色
+        let deviceBadgeStyle = 'background: #edf2f7; color: #4a5568;';
+        if (device.includes('手機')) {
+            deviceBadgeStyle = 'background: #e6fffa; color: #234e52; border: 1px solid #b2f5ea;';
+        } else if (device.includes('平板')) {
+            deviceBadgeStyle = 'background: #fefcbf; color: #744210; border: 1px solid #faf089;';
+        } else if (device.includes('電腦')) {
+            deviceBadgeStyle = 'background: #ebf8ff; color: #2b6cb0; border: 1px solid #bee3f8;';
+        }
+
+        // IP 欄位樣式：如果有設定備忘，加上虛線底線與小圓點標示
+        const ipIndicator = hasNick 
+            ? `<span style="display:inline-block; width:6px; height:6px; background:#3182ce; border-radius:50%; margin-right:4px;" title="已有備忘"></span>` 
+            : '';
+        const ipBorder = hasNick ? 'border-bottom: 1px dashed #3182ce;' : '';
+
+        return `
+            <tr style="border-bottom: 1px solid #edf2f7;">
+                <td style="padding: 0.75rem; color: #4a5568; font-family: monospace; white-space: nowrap;">${formattedTime}</td>
+                <td style="padding: 0.75rem; text-align: center; white-space: nowrap;">
+                    ${device !== '-' 
+                        ? `<span style="display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 500; ${deviceBadgeStyle}">${device}</span>` 
+                        : `<span style="color: #cbd5e0; font-size: 0.8rem;">-</span>`
+                    }
+                </td>
+                <td class="log-ip-cell" data-ip="${ip}" title="${ipTitle}" style="padding: 0.75rem; color: #2b6cb0; font-family: monospace; white-space: nowrap; user-select: text; cursor: pointer;">
+                    ${ipIndicator}<span style="${ipBorder}">${escapeHtml(ip)}</span>
+                </td>
+                <td style="padding: 0.75rem; color: #2d3748; white-space: pre-wrap; word-break: break-all;">${displayContent}</td>
+            </tr>
+        `;
+    }).join('');
+
+    // 重新綁定點擊 IP 設定角色別名事件
+    logsBody.querySelectorAll('.log-ip-cell').forEach(cell => {
+        cell.addEventListener('click', async (e) => {
+            const clickedIp = e.currentTarget.getAttribute('data-ip');
+            if (clickedIp === '未知' || clickedIp === '未知 IP') return;
+            
+            const currentRole = cachedIpMap[clickedIp] || '無備註';
+            const newRole = prompt(`IP [${clickedIp}] 目前角色備忘：[${currentRole}]\n\n若要修改或新增，請在下方輸入新備註（輸入空白或留空則為刪除備忘）：`, currentRole === '無備註' ? '' : currentRole);
+            if (newRole === null) return;
+            
+            const cleanRole = newRole.trim();
+            if (cleanRole === '') {
+                delete cachedIpMap[clickedIp];
+            } else {
+                cachedIpMap[clickedIp] = cleanRole;
+            }
+            
+            try {
+                await saveIpMapToDb(cachedIpMap);
+                renderFilteredLogs(); // 即時重新渲染更新提示
+            } catch (err) {
+                console.error('儲存 IP 角色備忘至雲端失敗:', err);
+                alert('儲存至雲端失敗：' + err.message);
+            }
+        });
+    });
 }
 
 // 初始化

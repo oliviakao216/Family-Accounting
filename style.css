@@ -1227,3 +1227,13 @@ body {
 #manual-modal #confirm-manual-btn:hover {
     background-color: #512da8 !important;
 }
+
+/* 系統使用記錄 (Log) IP 懸停樣式 */
+.log-ip-cell {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.log-ip-cell:hover {
+    background-color: #ebf8ff !important;
+    border-radius: 4px;
+}
