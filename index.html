@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,57 +11,81 @@
     <!-- 引入 Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
     <div class="app-container">
         <!-- 頂部標題與控制區 -->
         <header class="header">
             <div>
                 <h1>家庭帳務系統 <span style="font-size:1rem; color:#48bb78;">🟢 雲端同步中</span></h1>
-                <div class="print-hidden" style="font-size: 0.8rem; color: #dd6b20; background-color: #fffaf0; border: 1px solid #feebc8; padding: 0.4rem 0.8rem; border-radius: 6px; margin-top: 0.5rem; max-width: 500px; line-height: 1.4; font-weight: 500;">
+                <div class="print-hidden"
+                    style="font-size: 0.8rem; color: #dd6b20; background-color: #fffaf0; border: 1px solid #feebc8; padding: 0.4rem 0.8rem; border-radius: 6px; margin-top: 0.5rem; max-width: 500px; line-height: 1.4; font-weight: 500;">
                     ⚠️ 家庭開支記帳資料以 2026/5 起為紀錄範圍，2026/5 前資料未完整建置，請以 2026/5 起之紀錄作為參考。
                     <br>💡 註明：負值為溢收款，正值為實際支出。
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;">
                     <span style="font-weight: bold; color: var(--text-secondary);">月份:</span>
                     <div style="display: flex; align-items: center; gap: 0.3rem;">
-                        <button id="prev-month-btn" class="secondary-btn" style="padding: 0.3rem 0.6rem; font-size: 0.9rem; border-radius: 6px; border: 1px solid var(--primary-color); background: white; color: var(--primary-color); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="上一個月">◀</button>
-                        <select id="month-selector" class="cat-select" style="font-size: 1.2rem; font-weight: bold; width: auto; border-color: var(--primary-color); margin: 0;">
+                        <button id="prev-month-btn" class="secondary-btn"
+                            style="padding: 0.3rem 0.6rem; font-size: 0.9rem; border-radius: 6px; border: 1px solid var(--primary-color); background: white; color: var(--primary-color); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+                            title="上一個月">◀</button>
+                        <select id="month-selector" class="cat-select"
+                            style="font-size: 1.2rem; font-weight: bold; width: auto; border-color: var(--primary-color); margin: 0;">
                         </select>
-                        <button id="next-month-btn" class="secondary-btn" style="padding: 0.3rem 0.6rem; font-size: 0.9rem; border-radius: 6px; border: 1px solid var(--primary-color); background: white; color: var(--primary-color); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="下一個月">▶</button>
+                        <button id="next-month-btn" class="secondary-btn"
+                            style="padding: 0.3rem 0.6rem; font-size: 0.9rem; border-radius: 6px; border: 1px solid var(--primary-color); background: white; color: var(--primary-color); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+                            title="下一個月">▶</button>
                     </div>
                 </div>
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
-                <button id="help-btn" class="secondary-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;" title="操作教學">
+                <button id="help-btn" class="secondary-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;"
+                    title="操作教學">
                     <span style="font-size: 1.2rem;">ⓘ</span>
                 </button>
-                <button id="settings-btn" class="secondary-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;" title="設定 Gemini API Key">
+                <button id="settings-btn" class="secondary-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;"
+                    title="設定 Gemini API Key">
                     <span style="font-size: 1.1rem;">⚙️</span>
                 </button>
-                <button id="refresh-btn" class="secondary-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;" title="更新頁面">
+                <button id="refresh-btn" class="secondary-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer;"
+                    title="更新頁面">
                     <span style="font-size: 1.1rem;">🔄</span>
                 </button>
-                
-                <!-- 弱化為小圓圈按鈕的匯入與比對功能 -->
-                <button id="import-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;" title="匯入資料檔 (JSON)">匯</button>
-                <input type="file" id="file-upload" accept=".json" style="display: none;">
-                
-                <button id="run-match-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;" title="執行自動比對">自</button>
-                <button id="show-logs-btn" style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;" title="使用記錄 (Log)">使</button>
 
-                <button id="show-report-btn" class="primary-btn" style="background-color: #6b46c1; border-color: #553c9a; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <!-- 弱化為小圓圈按鈕的匯入與比對功能 -->
+                <button id="import-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;"
+                    title="匯入資料檔 (JSON)">匯</button>
+                <input type="file" id="file-upload" accept=".json" style="display: none;">
+
+                <button id="run-match-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;"
+                    title="執行自動比對">自</button>
+                <button id="show-logs-btn"
+                    style="border-radius: 50%; width: 32px; height: 32px; padding: 0; display: flex; justify-content: center; align-items: center; font-weight: bold; background: #e2e8f0; color: #4a5568; border: none; cursor: pointer; font-size: 0.9rem;"
+                    title="使用記錄 (Log)">使</button>
+
+                <button id="show-report-btn" class="primary-btn"
+                    style="background-color: #6b46c1; border-color: #553c9a; padding: 0.5rem 1rem; font-size: 0.9rem;">
                     <span class="icon">📊</span> 年度報表
                 </button>
-                <button id="ai-upload-btn" class="primary-btn" style="background-color: #319795; border-color: #2c7a7b; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <button id="ai-upload-btn" class="primary-btn"
+                    style="background-color: #319795; border-color: #2c7a7b; padding: 0.5rem 1rem; font-size: 0.9rem;">
                     <span class="icon">📸</span> AI 圖片記帳
                 </button>
                 <input type="file" id="ai-file-upload" accept="image/*" style="display: none;" multiple>
-                
-                <button id="print-btn" class="primary-btn" style="background-color: #4a5568; border-color: #2d3748; padding: 0.5rem 1rem; font-size: 0.9rem;">
+
+                <button id="print-btn" class="primary-btn"
+                    style="background-color: #4a5568; border-color: #2d3748; padding: 0.5rem 1rem; font-size: 0.9rem;">
                     <span class="icon">🖨️</span> 匯出 PDF
                 </button>
-                
-                <button id="bank-total-btn" style="background: transparent; border: none; color: #a0aec0; cursor: pointer; font-size: 1.2rem; padding: 0.2rem; min-width: 20px; display: inline-flex; align-items: center; justify-content: center; margin-left: 2px;" title="計算各銀行總計">.</button>
+
+                <button id="bank-total-btn"
+                    style="background: transparent; border: none; color: #a0aec0; cursor: pointer; font-size: 1.2rem; padding: 0.2rem; min-width: 20px; display: inline-flex; align-items: center; justify-content: center; margin-left: 2px;"
+                    title="計算各銀行總計">.</button>
             </div>
         </header>
 
@@ -68,39 +93,48 @@
             <!-- 左側：分類統計小計 -->
             <aside class="sidebar">
                 <!-- 手機版專用收合按鈕 -->
-                <button id="mobile-sidebar-toggle" class="secondary-btn" style="width: 100%; margin-bottom: 1rem; display: none; justify-content: space-between; align-items: center; border-color: var(--primary-color);" onclick="document.getElementById('sidebar-content').classList.toggle('active'); this.querySelector('span:last-child').textContent = document.getElementById('sidebar-content').classList.contains('active') ? '▲' : '▼';">
-                    <span style="font-weight: bold; font-size: 1.1rem; color: var(--primary-color);">📊 點擊展開當月總計與分類</span>
+                <button id="mobile-sidebar-toggle" class="secondary-btn"
+                    style="width: 100%; margin-bottom: 1rem; display: none; justify-content: space-between; align-items: center; border-color: var(--primary-color);"
+                    onclick="document.getElementById('sidebar-content').classList.toggle('active'); this.querySelector('span:last-child').textContent = document.getElementById('sidebar-content').classList.contains('active') ? '▲' : '▼';">
+                    <span style="font-weight: bold; font-size: 1.1rem; color: var(--primary-color);">📊
+                        點擊展開當月總計與分類</span>
                     <span>▼</span>
                 </button>
 
                 <div id="sidebar-content">
+                    <!-- 當月全部統計皆為 0 時的極簡提示（有任一數值時自動隱藏） -->
+                    <div id="sidebar-empty-hint" class="sidebar-empty-hint is-hidden">📊 當月尚無家用支出統計</div>
+
                     <div id="print-section-household">
-                        <h2>📊 瑗家用墊款分類小計</h2>
+                        <h2 id="household-section-title">📊 瑗家用墊款分類小計</h2>
                         <!-- 瑗家用墊款動態渲染區 (結構與家庭開支統一) -->
                         <div id="household-sections-container"></div>
                         <div id="household-grand-box" class="total-box" style="margin-bottom: 1rem;">
                             <span>總支出</span>
                             <h3 id="grand-total">NT$ 0</h3>
                         </div>
-                        <div id="household-invoice-box" class="total-box" style="margin-bottom: 2rem; margin-top: 0px; background: linear-gradient(135deg, #319795 0%, #2c7a7b 100%);">
+                        <div id="household-invoice-box" class="total-box"
+                            style="margin-bottom: 2rem; margin-top: 0px; background: linear-gradient(135deg, #319795 0%, #2c7a7b 100%);">
                             <span>💼 宗親會辦公費發票當月合計</span>
                             <h3 id="household-invoice-total">NT$ 0</h3>
-                            <div style="border-top: 1px dashed rgba(255,255,255,0.4); margin-top: 0.75rem; padding-top: 0.75rem;">
+                            <div
+                                style="border-top: 1px dashed rgba(255,255,255,0.4); margin-top: 0.75rem; padding-top: 0.75rem;">
                                 <span>💼 <span id="invoice-year-label">----</span> 年合計</span>
-                                <h3 id="household-invoice-year-total" style="font-size: 1.2rem; margin-top: 0.25rem; font-weight: bold;">NT$ 0</h3>
+                                <h3 id="household-invoice-year-total"
+                                    style="font-size: 1.2rem; margin-top: 0.25rem; font-weight: bold;">NT$ 0</h3>
                             </div>
                         </div>
                     </div>
 
                     <div id="print-section-family">
-                        <h2>📈 家庭開支(綉瑄)小計</h2>
-                        
+                        <h2 id="family-section-title">📈 家庭開支小計</h2>
+
                         <!-- 家庭開支各子項動態渲染區 -->
                         <div id="family-sections-container"></div>
 
                         <!-- 家庭開支總支出 -->
                         <div class="total-box" style="margin-bottom: 2rem;">
-                            <span>家庭開支總支出(綉瑄)</span>
+                            <span id="family-grand-label">家庭開支總支出</span>
                             <h3 id="family-grand-total">NT$ 0</h3>
                         </div>
                     </div>
@@ -117,21 +151,30 @@
                     </div>
 
                     <!-- 當月事件紀錄區塊 (由右側上方移至左下角) -->
-                    <div class="event-notes-container collapsed" style="margin-top: 1.5rem; margin-bottom: 0.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                            <label for="event-notes" style="font-weight: bold; color: #2d3748; font-size: 0.9rem; display: flex; align-items: center; gap: 0.3rem; margin: 0;">
-                                📝 當月事件紀錄 <span style="font-size: 0.75rem; color: #a0aec0; font-weight: normal;">(自動同步)</span>
+                    <div class="event-notes-container collapsed"
+                        style="margin-top: 1.5rem; margin-bottom: 0.5rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <label for="event-notes"
+                                style="font-weight: bold; color: #2d3748; font-size: 0.9rem; display: flex; align-items: center; gap: 0.3rem; margin: 0;">
+                                📝 當月事件紀錄 <span
+                                    style="font-size: 0.75rem; color: #a0aec0; font-weight: normal;">(自動同步)</span>
                             </label>
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <span id="event-notes-status" style="font-size: 0.7rem; color: #38a169; opacity: 0; transition: opacity 0.3s; font-weight: bold;">🟢 已同步</span>
-                                <button id="toggle-event-notes-btn" class="collapse-trigger" style="font-size: 0.75rem; padding: 2px 6px;">展開 ▼</button>
+                                <span id="event-notes-status"
+                                    style="font-size: 0.7rem; color: #38a169; opacity: 0; transition: opacity 0.3s; font-weight: bold;">🟢
+                                    已同步</span>
+                                <button id="toggle-event-notes-btn" class="collapse-trigger"
+                                    style="font-size: 0.75rem; padding: 2px 6px;">展開 ▼</button>
                             </div>
                         </div>
-                        <textarea id="event-notes" placeholder="在此輸入本月特殊事件紀錄..." 
-                                  style="width: 100%; border: 1px solid #cbd5e0; border-radius: 6px; padding: 0.5rem; font-size: 0.85rem; line-height: 1.4; resize: vertical; min-height: 80px; overflow-y: auto; outline: none; box-sizing: border-box; display: block; font-family: inherit; background-color: #ffffff;"
-                                  rows="3"></textarea>
+                        <textarea id="event-notes" placeholder="在此輸入本月特殊事件紀錄..."
+                            style="width: 100%; border: 1px solid #cbd5e0; border-radius: 6px; padding: 0.5rem; font-size: 0.85rem; line-height: 1.4; resize: vertical; min-height: 80px; overflow-y: auto; outline: none; box-sizing: border-box; display: block; font-family: inherit; background-color: #ffffff;"
+                            rows="3"></textarea>
                         <!-- 列印/PDF 匯出時專用純文字完整顯示區塊 -->
-                        <div id="event-notes-print" class="print-notes-display" style="display: none; white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; line-height: 1.4; color: #2d3748; padding-top: 4px;"></div>
+                        <div id="event-notes-print" class="print-notes-display"
+                            style="display: none; white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; line-height: 1.4; color: #2d3748; padding-top: 4px;">
+                        </div>
                     </div>
                 </div>
             </aside>
@@ -140,29 +183,38 @@
             <main class="main-content">
                 <div class="main-header">
                     <div style="display: flex; align-items: center; gap: 1rem;">
-                        <h2>📝 <span id="year-label">----</span> 年 <span id="month-label">--</span> 月帳務明細 (雲端資料庫) <span style="font-size: 0.85rem; color: #718096; font-weight: normal; margin-left: 10px; display: inline-block;">(註：負值為溢收款，正值為實際支出)</span></h2>
+                        <h2>📝 <span id="year-label">----</span> 年 <span id="month-label">--</span> 月帳務明細 (雲端資料庫) <span
+                                style="font-size: 0.85rem; color: #718096; font-weight: normal; margin-left: 10px; display: inline-block;">(註：負值為溢收款，正值為實際支出)</span>
+                        </h2>
                     </div>
                     <div class="tabs" id="usage-tabs">
                         <!-- 由 JS 根據 USAGES 動態生成 -->
                     </div>
                 </div>
 
-                 <!-- 💵 家庭現金流明細區塊 -->
+                <!-- 💵 家庭現金流明細區塊 -->
                 <!-- 💵 家庭現金流明細區塊 (預設收合) -->
                 <div class="cashflow-section collapsed" style="margin-bottom: 2rem;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-left: 4px solid #3182ce; padding-left: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-left: 4px solid #3182ce; padding-left: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
                         <div>
-                            <h3 style="margin: 0; color: #2b6cb0; font-size: 1.15rem; font-weight: bold;">💵 家庭現金流明細 <span style="font-size: 0.8rem; color: #718096; font-weight: normal; margin-left: 8px;">（生活費入帳、代墊償付、前期未返還款等）</span></h3>
-                            <div style="font-size: 0.78rem; color: #718096; margin-top: 3px; line-height: 1.4;">僅記錄影響家庭可運用資金之大額流入、返還及跨期調整；日常消費請見下方家庭開支明細。</div>
+                            <h3 style="margin: 0; color: #2b6cb0; font-size: 1.15rem; font-weight: bold;">💵 家庭現金流明細
+                                <span
+                                    style="font-size: 0.8rem; color: #718096; font-weight: normal; margin-left: 8px;">（生活費入帳、代墊償付、前期未返還款等）</span>
+                            </h3>
+                            <div style="font-size: 0.78rem; color: #718096; margin-top: 3px; line-height: 1.4;">
+                                僅記錄影響家庭可運用資金之大額流入、返還及跨期調整；日常消費請見下方家庭開支明細。</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.5rem;">
-                            <button id="add-cashflow-btn" class="primary-btn" style="padding: 0.3rem 0.8rem; font-size: 0.85rem; background: #3182ce; border-color: #2b6cb0; margin: 0;">
+                            <button id="add-cashflow-btn" class="primary-btn"
+                                style="padding: 0.3rem 0.8rem; font-size: 0.85rem; background: #3182ce; border-color: #2b6cb0; margin: 0;">
                                 ➕ 新增現金流
                             </button>
                             <button id="toggle-cashflow-btn" class="collapse-trigger">展開 ▼</button>
                         </div>
                     </div>
-                    <div class="table-container" style="margin-bottom: 0.75rem; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                    <div class="table-container"
+                        style="margin-bottom: 0.75rem; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                         <table class="transaction-table">
                             <thead>
                                 <tr>
@@ -181,16 +233,21 @@
                         </table>
                     </div>
                     <!-- 現金流分類小計 -->
-                    <div class="cashflow-summary-bar" id="cashflow-summary-bar" style="display: flex; gap: 0.75rem; flex-wrap: wrap; background: #ebf8ff; border: 1px solid #bee3f8; padding: 0.6rem 1rem; border-radius: 6px; font-size: 0.85rem; color: #2b6cb0; font-weight: bold;">
+                    <div class="cashflow-summary-bar" id="cashflow-summary-bar"
+                        style="display: flex; gap: 0.75rem; flex-wrap: wrap; background: #ebf8ff; border: 1px solid #bee3f8; padding: 0.6rem 1rem; border-radius: 6px; font-size: 0.85rem; color: #2b6cb0; font-weight: bold;">
                         <!-- 由 JS 動態生成 -->
                     </div>
                 </div>
 
                 <!-- 🛒 家庭開支明細區塊 -->
                 <div class="expense-section">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-left: 4px solid #319795; padding-left: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-                        <h3 style="margin: 0; color: #2c7a7b; font-size: 1.15rem; font-weight: bold;">🛒 家庭開支明細 <span style="font-size: 0.8rem; color: #718096; font-weight: normal; margin-left: 8px;">(食、交通、醫療、家用等日常開支)</span></h3>
-                        <button id="add-expense-btn" class="primary-btn" style="padding: 0.3rem 0.8rem; font-size: 0.85rem; background: #319795; border-color: #2c7a7b; margin: 0;">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-left: 4px solid #319795; padding-left: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                        <h3 style="margin: 0; color: #2c7a7b; font-size: 1.15rem; font-weight: bold;">🛒 家庭開支明細 <span
+                                style="font-size: 0.8rem; color: #718096; font-weight: normal; margin-left: 8px;">(食、交通、醫療、家用等日常開支)</span>
+                        </h3>
+                        <button id="add-expense-btn" class="primary-btn"
+                            style="padding: 0.3rem 0.8rem; font-size: 0.85rem; background: #319795; border-color: #2c7a7b; margin: 0;">
                             ➕ 隨手記開支
                         </button>
                     </div>
@@ -199,12 +256,22 @@
                             <thead>
                                 <tr>
                                     <th>付款方式</th>
-                                    <th class="sortable" data-sort="date" style="cursor: pointer; user-select: none;">日期 <span class="sort-icon"></span></th>
-                                    <th class="sortable" data-sort="details" style="cursor: pointer; user-select: none;">消費明細 <span class="sort-icon"></span></th>
-                                    <th class="sortable" data-sort="category" style="cursor: pointer; user-select: none;">分類 (可修改) <span class="sort-icon"></span></th>
-                                    <th class="sortable" data-sort="clan" style="cursor: pointer; user-select: none;">宗親會 <span class="sort-icon"></span></th>
-                                    <th class="sortable" data-sort="usageType" style="cursor: pointer; user-select: none;">歸屬 <span class="sort-icon"></span></th>
-                                    <th class="sortable text-right" data-sort="amountTWD" style="cursor: pointer; user-select: none;">台幣金額 <span class="sort-icon"></span></th>
+                                    <th class="sortable" data-sort="date" style="cursor: pointer; user-select: none;">日期
+                                        <span class="sort-icon"></span></th>
+                                    <th class="sortable" data-sort="details"
+                                        style="cursor: pointer; user-select: none;">消費明細 <span class="sort-icon"></span>
+                                    </th>
+                                    <th class="sortable" data-sort="category"
+                                        style="cursor: pointer; user-select: none;">分類 (可修改) <span
+                                            class="sort-icon"></span></th>
+                                    <th class="sortable" data-sort="clan" style="cursor: pointer; user-select: none;">
+                                        宗親會 <span class="sort-icon"></span></th>
+                                    <th class="sortable" data-sort="usageType"
+                                        style="cursor: pointer; user-select: none;">歸屬 <span class="sort-icon"></span>
+                                    </th>
+                                    <th class="sortable text-right" data-sort="amountTWD"
+                                        style="cursor: pointer; user-select: none;">台幣金額 <span class="sort-icon"></span>
+                                    </th>
                                     <th>購買項目摘要 (可修改)</th>
                                     <th style="text-align: center;">操作</th>
                                 </tr>
@@ -217,7 +284,7 @@
                 </div>
             </main>
         </div>
-        
+
         <!-- 畫面最下方頁尾 -->
         <footer style="text-align: center; padding: 1.5rem 0 0.5rem 0; color: #a0aec0; font-size: 0.75rem;">
             系統更新時間：2026-09-17 00:04
@@ -229,7 +296,8 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2>⚠️ 偵測到相同金額訂單</h2>
-                <p>請為銀行扣款 <strong id="conflict-bank-detail"></strong> (金額: <strong id="conflict-amount"></strong>) 選擇對應的電商訂單：</p>
+                <p>請為銀行扣款 <strong id="conflict-bank-detail"></strong> (金額: <strong id="conflict-amount"></strong>)
+                    選擇對應的電商訂單：</p>
             </div>
             <div class="modal-body" id="conflict-options">
                 <!-- 選項由 JS 產生 -->
@@ -244,74 +312,88 @@
     <div id="manual-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header-banner"></div>
-            
+
             <div class="modal-title-card">
                 <h3>➕ 雲端隨手記帳</h3>
             </div>
-            
+
             <!-- 1. 記帳月份 (置頂) -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">記帳月份</label>
-                <select id="manual-month" class="cat-select" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"></select>
+                <select id="manual-month" class="cat-select"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"></select>
             </div>
-            
+
             <!-- 2. 日期 -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">日期 (格式: YYYY-MM-DD)</label>
-                <input type="text" id="manual-date" class="summary-input" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
+                <input type="text" id="manual-date" class="summary-input"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
             </div>
-            
+
             <!-- 3. 付款方式 -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">付款方式</label>
-                <select id="manual-bank" class="cat-select" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
+                <select id="manual-bank" class="cat-select"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
                     <option value="現金" selected>現金</option>
                     <option value="轉帳">轉帳</option>
+                    <option value="悠遊卡">悠遊卡</option>
                     <option value="聯邦">聯邦</option>
                     <option value="中信">中信</option>
                     <option value="永豐">永豐</option>
                     <option value="代墊欠款">代墊欠款</option>
                 </select>
             </div>
-            
+
             <!-- 4. 歸屬 -->
             <div id="manual-usage-group" class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">歸屬</label>
-                <select id="manual-usage" class="usage-select" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
+                <select id="manual-usage" class="usage-select"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;">
                     <option value="瑗家用墊款" selected>瑗家用墊款</option>
                     <option value="私用">私用</option>
                     <option value="綉現金開支">綉現金開支</option>
                 </select>
             </div>
-            
+
             <!-- 5. 金額 -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">金額 (支援算式，如 100+50)</label>
-                <input type="text" id="manual-amount" class="summary-input" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;" placeholder="例如: 848+550">
+                <input type="text" id="manual-amount" class="summary-input"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"
+                    placeholder="例如: 848+550">
             </div>
-            
+
             <!-- 6. 分類 (移到消費明細上方) -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">分類</label>
-                <select id="manual-cat" class="cat-select" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"></select>
+                <select id="manual-cat" class="cat-select"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"></select>
             </div>
-            
+
             <!-- 7. 消費明細 (輸入框) -->
             <div class="form-group-card">
                 <label style="font-weight: bold; font-size: 0.9rem;">消費明細</label>
-                <input type="text" id="manual-details" class="summary-input" style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;" placeholder="請輸入或選擇消費明細">
+                <input type="text" id="manual-details" class="summary-input"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"
+                    placeholder="請輸入或選擇消費明細">
             </div>
-            
+
             <!-- 8. 快速輸入標籤 -->
-            <div id="manual-tags-group" class="form-group-card" style="border: none; background: transparent; padding: 0 1.5rem; margin-top: -0.5rem; box-shadow: none;">
+            <div id="manual-tags-group" class="form-group-card"
+                style="border: none; background: transparent; padding: 0 1.5rem; margin-top: -0.5rem; box-shadow: none;">
                 <div id="quick-tags" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
                     <!-- Tags will be rendered by JS -->
                 </div>
             </div>
-            
-            <div class="modal-footer" style="padding: 12px 1.5rem 1.5rem 1.5rem; display: flex; gap: 1rem; justify-content: flex-end;">
-                <button id="cancel-manual-btn" class="primary-btn" style="background: transparent; color: #5f6368; border: none; padding: 0.5rem 1.5rem; cursor: pointer;">取消</button>
-                <button id="confirm-manual-btn" class="primary-btn" style="background: #673ab7; color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 4px; cursor: pointer;">儲存</button>
+
+            <div class="modal-footer"
+                style="padding: 12px 1.5rem 1.5rem 1.5rem; display: flex; gap: 1rem; justify-content: flex-end;">
+                <button id="cancel-manual-btn" class="primary-btn"
+                    style="background: transparent; color: #5f6368; border: none; padding: 0.5rem 1.5rem; cursor: pointer;">取消</button>
+                <button id="confirm-manual-btn" class="primary-btn"
+                    style="background: #673ab7; color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 4px; cursor: pointer;">儲存</button>
             </div>
         </div>
     </div>
@@ -324,14 +406,17 @@
             </div>
             <div class="modal-body" style="line-height: 1.6; font-size: 0.95rem;">
                 <h3 style="color: var(--primary-color); margin-bottom: 0.5rem; margin-top: 1rem;">📱 平時 (每天)</h3>
-                <p style="margin-bottom: 1.5rem;">手機的最佳用途是<strong>【隨手記帳】</strong>。人在外面買了便當、繳了費用，立刻拿出手機點擊橘色的「➕ 隨手記帳」，資料會瞬間存進雲端。</p>
+                <p style="margin-bottom: 1.5rem;">手機的最佳用途是<strong>【隨手記帳】</strong>。人在外面買了便當、繳了費用，立刻拿出手機點擊橘色的「➕
+                    隨手記帳」，資料會瞬間存進雲端。</p>
 
                 <h3 style="color: var(--primary-color); margin-bottom: 0.5rem;">💻 月底大整理 (匯入帳單)</h3>
                 <p style="margin-bottom: 0.5rem;">電腦的最佳用途是<strong>【整批匯入】</strong>。每月大整理的標準作業流程如下：</p>
                 <ol style="padding-left: 1.5rem; margin-bottom: 1.5rem;">
                     <li>拍下或截圖當月的銀行信用卡帳單（包含蝦皮/momo等明細）。</li>
                     <li><strong>🤖 呼叫您的專屬秘書 Antigravity：</strong><br> 打開 AI 對話框，把截圖貼給 Antigravity，並說：<br>
-                    <code style="background: #edf2f7; padding: 4px 8px; border-radius: 4px; display: inline-block; margin: 4px 0;">「Antigravity，請幫我把這張帳單轉成家庭帳務系統專用的 data.json 格式」</code></li>
+                        <code
+                            style="background: #edf2f7; padding: 4px 8px; border-radius: 4px; display: inline-block; margin: 4px 0;">「Antigravity，請幫我把這張帳單轉成家庭帳務系統專用的 data.json 格式」</code>
+                    </li>
                     <li>下載 Antigravity 瞬間幫您處理好的 <code>data.json</code> 檔案。</li>
                     <li>在電腦上打開本網頁，左上角切換到對應的月份。</li>
                     <li>點擊右上角黃色的 <strong>「📂 匯入資料檔 (JSON)」</strong> 上傳，資料就會和手機隨手記的帳完美合併！</li>
@@ -339,9 +424,13 @@
 
                 <h3 style="color: var(--primary-color); margin-bottom: 0.5rem;">🏗️ 系統架構備忘錄</h3>
                 <ul style="padding-left: 1.5rem; margin-bottom: 1.5rem; line-height: 1.8; font-size: 0.9rem;">
-                    <li><strong>💻 程式本機開發位置：</strong><br><code>C:\Users\user\Documents\Vibe Coding\家庭帳務整理</code><br>(使用 VS Code 的 Open with Live Server 測試)</li>
-                    <li><strong>🗄️ 雲端資料庫 (DB)：</strong><br><a href="https://supabase.com" target="_blank" style="color: #3182ce;">Supabase</a> (專案 ID: vawvpyz...uupa)<br>(負責 24 小時即時儲存與同步所有帳務數字)</li>
-                    <li><strong>🐙 版本控制與正式發布網址：</strong><br><a href="https://github.com/oliviakao216/Family-Accounting" target="_blank" style="color: #3182ce;">GitHub (oliviakao216/Family-Accounting)</a><br>(每次修改完程式，將根目錄最外層的 3 個檔案拖曳上傳覆蓋，手機上的網頁就會自動更新)</li>
+                    <li><strong>💻 程式本機開發位置：</strong><br><code>C:\Users\user\Documents\Vibe Coding\家庭帳務整理</code><br>(使用
+                        VS Code 的 Open with Live Server 測試)</li>
+                    <li><strong>🗄️ 雲端資料庫 (DB)：</strong><br><a href="https://supabase.com" target="_blank"
+                            style="color: #3182ce;">Supabase</a> (專案 ID: vawvpyz...uupa)<br>(負責 24 小時即時儲存與同步所有帳務數字)</li>
+                    <li><strong>🐙 版本控制與正式發布網址：</strong><br><a href="https://github.com/oliviakao216/Family-Accounting"
+                            target="_blank" style="color: #3182ce;">GitHub
+                            (oliviakao216/Family-Accounting)</a><br>(每次修改完程式，將根目錄最外層的 3 個檔案拖曳上傳覆蓋，手機上的網頁就會自動更新)</li>
                 </ul>
 
 
@@ -356,29 +445,37 @@
     <div id="settings-modal" class="modal">
         <div class="modal-content" style="max-width: 450px; padding: 2rem;">
             <h3 style="color: var(--primary-color); margin-bottom: 1rem;">⚙️ 系統設定</h3>
-            
-            <label style="font-weight: bold; font-size: 0.9rem; display: block; margin-bottom: 0.5rem;">Google Gemini API Key</label>
-            <input type="password" id="gemini-key-input" class="summary-input" style="width: 100%; margin-bottom: 0.5rem; border: 1px solid #e2e8f0; padding: 0.5rem;" placeholder="請輸入您的 API Key...">
-            
+
+            <label style="font-weight: bold; font-size: 0.9rem; display: block; margin-bottom: 0.5rem;">Google Gemini
+                API Key</label>
+            <input type="password" id="gemini-key-input" class="summary-input"
+                style="width: 100%; margin-bottom: 0.5rem; border: 1px solid #e2e8f0; padding: 0.5rem;"
+                placeholder="請輸入您的 API Key...">
+
             <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">
                 💡 為了您的隱私，此 Key 只會安全儲存在您此台裝置的本地瀏覽器中，不會上傳至任何其他伺服器。
                 <br>
-                🔗 尚未擁有 Key？<a href="https://aistudio.google.com/apikey" target="_blank" style="color: #3182ce; font-weight: bold; text-decoration: underline;">點此免費申請 Gemini API Key</a>
+                🔗 尚未擁有 Key？<a href="https://aistudio.google.com/apikey" target="_blank"
+                    style="color: #3182ce; font-weight: bold; text-decoration: underline;">點此免費申請 Gemini API Key</a>
             </p>
-            
+
             <!-- 個人設備開啟網頁自動彈出隨手記帳設定 -->
             <div style="margin-bottom: 1.5rem; border-top: 1px solid #edf2f7; padding-top: 1rem;">
-                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; font-weight: bold;">
+                <label
+                    style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; font-weight: bold;">
                     <input type="checkbox" id="auto-open-modal-input" style="width: auto;"> 📱 開啟網頁時，自動彈出隨手記帳視窗
                 </label>
-                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-left: 1.6rem; margin-top: 0.25rem;">
+                <span
+                    style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-left: 1.6rem; margin-top: 0.25rem;">
                     適合不熟悉系統的大姐，讓其開啟網頁後不需尋找按鈕，直接即可記帳。此設定僅儲存於此台設備。
                 </span>
             </div>
-            
+
             <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-                <button id="clear-settings-btn" class="primary-btn" style="background: #e53e3e; border-color: #c53030;">清除 Key</button>
-                <button id="cancel-settings-btn" class="primary-btn" style="background: #a0aec0; border-color: #718096;">取消</button>
+                <button id="clear-settings-btn" class="primary-btn"
+                    style="background: #e53e3e; border-color: #c53030;">清除 Key</button>
+                <button id="cancel-settings-btn" class="primary-btn"
+                    style="background: #a0aec0; border-color: #718096;">取消</button>
                 <button id="save-settings-btn" class="primary-btn">儲存設定</button>
             </div>
         </div>
@@ -386,30 +483,39 @@
 
     <!-- 使用記錄彈窗 (Modal) -->
     <div id="logs-modal" class="modal">
-        <div class="modal-content" style="max-width: 800px; padding: 1.75rem; border-radius: var(--radius-lg); width: 95%;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #edf2f7; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="modal-content"
+            style="max-width: 800px; padding: 1.75rem; border-radius: var(--radius-lg); width: 95%;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #edf2f7; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
                 <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
                     <h3 style="color: var(--primary-color); margin: 0;">📋 系統使用記錄 (Log)</h3>
-                    <span id="logs-count-badge" style="font-size: 0.8rem; color: #4a5568; background: #edf2f7; padding: 0.2rem 0.6rem; border-radius: 12px; font-weight: 500;">共 0 筆</span>
+                    <span id="logs-count-badge"
+                        style="font-size: 0.8rem; color: #4a5568; background: #edf2f7; padding: 0.2rem 0.6rem; border-radius: 12px; font-weight: 500;">共
+                        0 筆</span>
                 </div>
-                <button id="close-logs-btn" style="border-radius: 50%; width: 28px; height: 28px; border: none; cursor: pointer; background: #e2e8f0; color: #4a5568; font-weight: bold; font-size: 0.9rem; display: flex; justify-content: center; align-items: center;">✕</button>
+                <button id="close-logs-btn"
+                    style="border-radius: 50%; width: 28px; height: 28px; border: none; cursor: pointer; background: #e2e8f0; color: #4a5568; font-weight: bold; font-size: 0.9rem; display: flex; justify-content: center; align-items: center;">✕</button>
             </div>
 
             <!-- 控制工具列：月份篩選與提示文字 -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; background: #f8fafc; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #edf2f7;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; background: #f8fafc; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #edf2f7;">
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <label for="logs-month-selector" style="font-size: 0.85rem; font-weight: bold; color: var(--text-secondary);">📅 篩選月份：</label>
-                    <select id="logs-month-selector" class="cat-select" style="font-size: 0.85rem; padding: 0.25rem 0.6rem; width: auto; margin: 0; background: white; border: 1px solid #cbd5e0; border-radius: 4px;"></select>
+                    <label for="logs-month-selector"
+                        style="font-size: 0.85rem; font-weight: bold; color: var(--text-secondary);">📅 篩選月份：</label>
+                    <select id="logs-month-selector" class="cat-select"
+                        style="font-size: 0.85rem; padding: 0.25rem 0.6rem; width: auto; margin: 0; background: white; border: 1px solid #cbd5e0; border-radius: 4px;"></select>
                 </div>
                 <div style="font-size: 0.75rem; color: #718096;">
                     💡 滑鼠移至 IP 可顯示設定之名稱，點擊可編輯備註
                 </div>
             </div>
-            
+
             <div style="max-height: 420px; overflow-y: auto; border: 1px solid #edf2f7; border-radius: 8px;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
                     <thead>
-                        <tr style="background: #edf2f7; color: #4a5568; font-weight: bold; border-bottom: 1px solid #e2e8f0;">
+                        <tr
+                            style="background: #edf2f7; color: #4a5568; font-weight: bold; border-bottom: 1px solid #e2e8f0;">
                             <th style="padding: 0.75rem; width: 140px; white-space: nowrap;">時間</th>
                             <th style="padding: 0.75rem; width: 90px; white-space: nowrap; text-align: center;">裝置</th>
                             <th style="padding: 0.75rem; width: 130px; white-space: nowrap;">修改者 IP</th>
@@ -428,19 +534,23 @@
 
     <!-- AI 解析中 Loading 遮罩 -->
     <div id="loading-overlay" class="modal" style="background: rgba(0, 0, 0, 0.7);">
-        <div style="background: white; padding: 2rem 3rem; border-radius: var(--radius-lg); text-align: center; max-width: 400px; margin: auto;">
-            <div class="spinner" style="margin: 0 auto 1.5rem; width: 50px; height: 50px; border: 5px solid #edf2f7; border-top: 5px solid #319795; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <div
+            style="background: white; padding: 2rem 3rem; border-radius: var(--radius-lg); text-align: center; max-width: 400px; margin: auto;">
+            <div class="spinner"
+                style="margin: 0 auto 1.5rem; width: 50px; height: 50px; border: 5px solid #edf2f7; border-top: 5px solid #319795; border-radius: 50%; animation: spin 1s linear infinite;">
+            </div>
             <h3 id="loading-text" style="color: #2c7a7b; margin-bottom: 0.5rem;">🤖 AI 正在辨識您的圖片...</h3>
             <p style="color: var(--text-secondary); font-size: 0.9rem;">這通常需要 3 ~ 8 秒，請保持網路連線並稍候。</p>
         </div>
     </div>
- 
+
     <!-- PDF 匯出選項彈窗 (Modal) -->
     <div id="pdf-export-modal" class="modal">
         <div class="modal-content" style="max-width: 400px; padding: 2rem;">
             <h3 style="color: var(--primary-color); margin-bottom: 1rem;">🖨️ 選擇 PDF 匯出項目</h3>
-            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">請勾選您希望在 PDF 報表中顯示的小計與總額項目：</p>
-            
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">請勾選您希望在
+                PDF 報表中顯示的小計與總額項目：</p>
+
             <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;">
                     <input type="checkbox" id="pdf-opt-household" checked style="width: auto;"> 📊 瑗家用墊款分類小計與總額 (含宗親會)
@@ -449,18 +559,21 @@
                     <input type="checkbox" id="pdf-opt-family" checked style="width: auto;"> 📈 家庭開支小計與總額 (綉瑄)
                 </label>
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;">
-                    <input type="checkbox" id="pdf-opt-combined" checked style="width: auto;"> 🔗 合併總計 (瑗家用墊款 + 家庭開支 (綉瑄))
+                    <input type="checkbox" id="pdf-opt-combined" checked style="width: auto;"> 🔗 合併總計 (瑗家用墊款 + 家庭開支
+                    (綉瑄))
                 </label>
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;">
                     <input type="checkbox" id="pdf-opt-notes" checked style="width: auto;"> 📝 包含當月事件紀錄
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; color: #e53e3e; font-weight: bold; border-top: 1px dashed #cbd5e0; padding-top: 0.5rem; margin-top: 0.25rem;">
+                <label
+                    style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; color: #e53e3e; font-weight: bold; border-top: 1px dashed #cbd5e0; padding-top: 0.5rem; margin-top: 0.25rem;">
                     <input type="checkbox" id="pdf-opt-exclude-private" checked style="width: auto;"> 🚫 PDF 排除「私用」明細資料
                 </label>
             </div>
-            
+
             <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-                <button id="cancel-pdf-btn" class="primary-btn" style="background: #a0aec0; border-color: #718096; padding: 0.5rem 1rem;">取消</button>
+                <button id="cancel-pdf-btn" class="primary-btn"
+                    style="background: #a0aec0; border-color: #718096; padding: 0.5rem 1rem;">取消</button>
                 <button id="confirm-pdf-btn" class="primary-btn" style="padding: 0.5rem 1rem;">確認並列印</button>
             </div>
         </div>
@@ -470,16 +583,22 @@
     <div id="report-view" style="display: none;">
         <header class="header">
             <div style="display: flex; align-items: center; gap: 1rem;">
-                <button id="back-to-main-btn" class="secondary-btn" style="background-color: #4a5568; color: white;">⬅ 返回記帳表</button>
+                <button id="back-to-main-btn" class="secondary-btn" style="background-color: #4a5568; color: white;">⬅
+                    返回記帳表</button>
                 <h1 style="margin: 0; font-size: 1.8rem;">📊 年度分類統計報表</h1>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.8rem; background: white; padding: 0.4rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
-                <button id="prev-year-btn" class="secondary-btn" style="padding: 0.25rem 0.6rem; font-size: 0.85rem; cursor: pointer;">◀ 上一年</button>
-                <span id="report-year-label" style="font-size: 1.25rem; font-weight: bold; min-width: 80px; text-align: center; color: var(--text-primary);">2026 年</span>
-                <button id="next-year-btn" class="secondary-btn" style="padding: 0.25rem 0.6rem; font-size: 0.85rem; cursor: pointer;">下一年 ▶</button>
+            <div
+                style="display: flex; align-items: center; gap: 0.8rem; background: white; padding: 0.4rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <button id="prev-year-btn" class="secondary-btn"
+                    style="padding: 0.25rem 0.6rem; font-size: 0.85rem; cursor: pointer;">◀ 上一年</button>
+                <span id="report-year-label"
+                    style="font-size: 1.25rem; font-weight: bold; min-width: 80px; text-align: center; color: var(--text-primary);">2026
+                    年</span>
+                <button id="next-year-btn" class="secondary-btn"
+                    style="padding: 0.25rem 0.6rem; font-size: 0.85rem; cursor: pointer;">下一年 ▶</button>
             </div>
         </header>
-        
+
         <main class="main-content" style="margin-top: 1rem; padding: 1.5rem;">
             <div class="table-container" style="overflow-x: auto;">
                 <table class="transaction-table" id="report-table" style="min-width: 1000px;">
@@ -498,7 +617,9 @@
                             <th style="text-align: right; color: var(--text-primary);">10 月</th>
                             <th style="text-align: right; color: var(--text-primary);">11 月</th>
                             <th style="text-align: right; color: var(--text-primary);">12 月</th>
-                            <th style="text-align: right; font-weight: bold; background: #edf2f7; color: var(--text-primary); min-width: 100px;">分類小計</th>
+                            <th
+                                style="text-align: right; font-weight: bold; background: #edf2f7; color: var(--text-primary); min-width: 100px;">
+                                分類小計</th>
                         </tr>
                     </thead>
                     <tbody id="report-table-body">
@@ -511,4 +632,5 @@
 
     <script src="script.js"></script>
 </body>
+
 </html>

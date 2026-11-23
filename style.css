@@ -11,7 +11,7 @@
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
     --radius-md: 0.5rem;
     --radius-lg: 1rem;
-    
+
     /* Category Colors */
     --cat-food: #f56565;
     --cat-transport: #4299e1;
@@ -31,16 +31,17 @@ body {
     font-family: 'Inter', 'Segoe UI', 'Microsoft JhengHei', sans-serif;
     background-color: var(--bg-color);
     background-image: radial-gradient(circle at 10% 20%, rgba(76, 81, 191, 0.05) 0%, transparent 40%),
-                      radial-gradient(circle at 90% 80%, rgba(72, 187, 120, 0.05) 0%, transparent 40%);
+        radial-gradient(circle at 90% 80%, rgba(72, 187, 120, 0.05) 0%, transparent 40%);
     background-attachment: fixed;
     color: var(--text-primary);
     line-height: 1.6;
 }
 
 .app-container {
-    max-width: 98%;
-    margin: 0 auto 0 0; /* 明確靠左對齊，右側留空 */
-    padding: 2rem;
+    max-width: 100%;
+    margin: 0 auto 0 0;
+    /* 縮小外框留白，讓桌機單一畫面可容納所有欄位 */
+    padding: 1rem 1.25rem;
 }
 
 /* Header */
@@ -109,15 +110,16 @@ body {
 /* Layout */
 .content-wrapper {
     display: grid;
-    grid-template-columns: 300px 1fr;
-    gap: 2rem;
+    /* 適度收窄左側統計欄寬度與區塊間距，將更多空間留給右側明細表 */
+    grid-template-columns: 260px 1fr;
+    gap: 1rem;
 }
 
 /* Sidebar & Cards */
 .sidebar {
     background: var(--card-bg);
     backdrop-filter: blur(10px);
-    padding: 1.5rem;
+    padding: 1rem;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
     border: 1px solid var(--border-color);
@@ -190,20 +192,33 @@ body {
     margin-top: 0.5rem;
 }
 
-/* 當月未勾選宗親會發票時隱藏統計區塊 */
+/* 數值為 0 或無資料時隱藏左側統計區塊 */
+.is-hidden,
 #household-invoice-box.is-hidden {
     display: none !important;
+}
+
+/* 當月左側統計皆為 0 時的空白提示 */
+.sidebar-empty-hint {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    padding: 1.5rem 1rem;
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-md);
 }
 
 /* Main Content & Table */
 .main-content {
     background: var(--card-bg);
     backdrop-filter: blur(10px);
-    padding: 1.5rem;
+    padding: 1rem 1.1rem;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
     border: 1px solid var(--border-color);
-    min-width: 0; /* 防止子元素(表格)過寬撐爆 grid 佈局 */
+    min-width: 0;
+    /* 防止子元素(表格)過寬撐爆 grid 佈局 */
 }
 
 .main-header {
@@ -261,22 +276,27 @@ body {
 
 .transaction-table th:nth-child(1),
 .transaction-table td:nth-child(1) {
-    min-width: 140px; /* 確保信用卡/銀行欄位完整呈現 */
+    /* 付款方式欄位精簡寬度且不換行 */
+    min-width: auto;
+    white-space: nowrap;
 }
 
 .transaction-table th:nth-child(2),
 .transaction-table td:nth-child(2) {
-    min-width: 80px;  /* 確保日期 (MM/DD) 欄位完整呈現 */
+    /* 日期 (MM/DD) 欄位精簡寬度且不換行 */
+    min-width: auto;
+    white-space: nowrap;
 }
 
 .transaction-table th {
     text-align: left;
-    padding: 1rem;
+    /* 縮小各欄位左右間距，讓全部欄位可在同一個畫面完整顯示 */
+    padding: 0.6rem 0.35rem;
     color: var(--text-secondary);
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0;
     border-bottom: 2px solid var(--border-color);
     position: sticky;
     top: 0;
@@ -298,8 +318,8 @@ body {
 
 .sort-icon {
     display: inline-block;
-    font-size: 0.75rem;
-    margin-left: 0.25rem;
+    font-size: 0.7rem;
+    margin-left: 0.15rem;
     color: #a0aec0;
     transition: color 0.2s;
 }
@@ -309,7 +329,9 @@ body {
 }
 
 .transaction-table td {
-    padding: 1rem;
+    /* 縮小儲存格內距，讓多欄位一覽無遺 */
+    padding: 0.55rem 0.35rem;
+    font-size: 0.9rem;
     border-bottom: 1px solid var(--border-color);
     vertical-align: middle;
 }
@@ -329,7 +351,8 @@ body {
 .amount {
     font-weight: 600;
     font-family: monospace;
-    font-size: 1rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
 }
 
 .amount.negative {
@@ -338,36 +361,49 @@ body {
 
 .bank-tag {
     display: inline-block;
-    padding: 0.25rem 0.5rem;
+    padding: 0.15rem 0.4rem;
     border-radius: 4px;
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 600;
     background: #edf2f7;
     color: #4a5568;
+    white-space: nowrap;
 }
 
 .detail-text {
     font-weight: 500;
-    min-width: 180px; /* 原為 120px 基準，加大 1/2 變 180px */
+    /* 讓消費明細維持彈性寬度，過長時自動換行不撐爆表格 */
+    min-width: 110px;
+    max-width: 200px;
+    word-break: break-word;
 }
 
 /* Category Select & Usage Select */
-.cat-select, .usage-select {
-    padding: 0.5rem;
+.cat-select,
+.usage-select {
+    padding: 0.25rem 0.2rem;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     background-color: white;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 0.85rem;
     color: var(--text-primary);
     cursor: pointer;
     transition: border-color 0.2s;
 }
 
-.cat-select { width: auto; min-width: 35px; padding: 0.3rem 0.1rem; font-size: 0.8rem; /* 再縮小 2/5 並優化字體與間距 */ }
-.usage-select { width: auto; min-width: 90px; }
+.cat-select {
+    width: auto;
+    min-width: 72px;
+}
 
-.cat-select:focus, .usage-select:focus {
+.usage-select {
+    width: auto;
+    min-width: 82px;
+}
+
+.cat-select:focus,
+.usage-select:focus {
     outline: none;
     border-color: var(--primary-color);
 }
@@ -376,17 +412,17 @@ body {
 .item-summary {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
 }
 
 .summary-input {
-    font-size: 1rem;
+    font-size: 0.85rem;
     color: var(--text-primary);
     background: #edf2f7;
-    padding: 0.5rem;
+    padding: 0.3rem 0.4rem;
     border-radius: var(--radius-md);
     border: 1px solid transparent;
-    width: 96px; /* 原為 160px，縮小 2/5 */
+    width: 88px;
     font-family: inherit;
     transition: all 0.2s;
 }
@@ -497,8 +533,13 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @media (max-width: 1024px) {
@@ -508,87 +549,115 @@ body {
 }
 
 @media (max-width: 768px) {
-    html, body {
-        overflow-x: hidden; /* 防止整個網頁橫向滑動 */
+
+    html,
+    body {
+        overflow-x: hidden;
+        /* 防止整個網頁橫向滑動 */
     }
+
     .app-container {
         padding: 0.5rem;
         width: 100vw;
         overflow-x: hidden;
     }
+
     .content-wrapper {
         gap: 1rem;
     }
-    .sidebar, .main-content {
-        min-width: 0; /* 防止 grid 內容撐破版面 */
+
+    .sidebar,
+    .main-content {
+        min-width: 0;
+        /* 防止 grid 內容撐破版面 */
         padding: 1rem;
     }
+
     .header {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.5rem;
     }
+
     .header h1 {
         font-size: 1.5rem;
     }
+
     /* 隱藏桌機專用的繁重功能按鈕，保持手機版極簡 */
     .desktop-only-btns {
         display: none !important;
     }
+
     .main-header {
         flex-direction: column;
         align-items: flex-start;
         gap: 1rem;
     }
-    .main-header > div:first-child {
-        flex-wrap: wrap; /* 讓標題與記帳按鈕不要互擠 */
+
+    .main-header>div:first-child {
+        flex-wrap: wrap;
+        /* 讓標題與記帳按鈕不要互擠 */
     }
+
     .tabs {
         width: 100%;
         display: flex;
         overflow-x: auto;
     }
+
     .tab-btn {
         flex: 1;
         white-space: nowrap;
         padding: 0.5rem;
         font-size: 0.9rem;
     }
-    
+
     /* 拯救被擠壓成直排的表格！ */
     .table-container {
         width: 100%;
         overflow-x: auto;
-        -webkit-overflow-scrolling: touch; /* 讓手機滑動更順暢 */
+        -webkit-overflow-scrolling: touch;
+        /* 讓手機滑動更順暢 */
     }
+
     .transaction-table {
-        min-width: 750px; /* 強制表格維持寬度，不允許被擠壓 */
+        min-width: 750px;
+        /* 強制表格維持寬度，不允許被擠壓 */
     }
-    .transaction-table th, .transaction-table td {
-        white-space: nowrap; /* 標題與大部分內容絕對不允許直排 */
+
+    .transaction-table th,
+    .transaction-table td {
+        white-space: nowrap;
+        /* 標題與大部分內容絕對不允許直排 */
     }
+
     .detail-text {
-        white-space: normal; /* 只有明細太長時可以換兩行 */
+        white-space: normal;
+        /* 只有明細太長時可以換兩行 */
         min-width: 120px;
     }
-    
+
     .summary-input {
         width: 100%;
     }
+
     .total-box {
         padding: 1rem;
     }
+
     .total-box h3 {
         font-size: 1.5rem;
     }
-    
+
     /* 手機版小計收合機制 */
     #mobile-sidebar-toggle {
         display: flex !important;
     }
+
     #sidebar-content {
         display: none;
     }
+
     #sidebar-content.active {
         display: block;
     }
@@ -605,6 +674,7 @@ body {
     cursor: pointer;
     transition: all 0.2s;
 }
+
 .quick-tag:hover {
     background: #edf2f7;
     border-color: #a0aec0;
@@ -620,6 +690,7 @@ body {
     opacity: 0.4;
     transition: all 0.2s;
 }
+
 .delete-btn:hover {
     opacity: 1;
     transform: scale(1.1);
@@ -627,14 +698,20 @@ body {
 
 /* 列印 / 匯出 PDF 專屬報表排版 */
 @media print {
+
     /* 設定為直式列印，並留出適當邊距 */
-    @page { 
-        size: portrait; 
-        margin: 0.8cm 1cm; 
+    @page {
+        size: portrait;
+        margin: 0.8cm 1cm;
     }
-    
+
     /* 徹底解決 overflow 與定位導致無法跨頁分頁、產生空白首頁的問題 */
-    html, body, .app-container, .content-wrapper, .main-content, .table-container {
+    html,
+    body,
+    .app-container,
+    .content-wrapper,
+    .main-content,
+    .table-container {
         position: static !important;
         overflow: visible !important;
         height: auto !important;
@@ -644,17 +721,29 @@ body {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
-    
-    /* 隱藏所有操作按鈕、頁籤、設定、提示訊息，以及未勾選的宗親會發票區塊 */
-    button, .primary-btn, .secondary-btn, .tabs, .delete-btn, .edit-btn, #help-btn, #settings-btn, #mobile-sidebar-toggle, #household-invoice-box.is-hidden { 
-        display: none !important; 
+
+    /* 隱藏所有操作按鈕、頁籤、設定、提示訊息，以及數值為 0 而隱藏的統計區塊 */
+    button,
+    .primary-btn,
+    .secondary-btn,
+    .tabs,
+    .delete-btn,
+    .edit-btn,
+    #help-btn,
+    #settings-btn,
+    #mobile-sidebar-toggle,
+    .is-hidden,
+    #household-invoice-box.is-hidden,
+    .sidebar-empty-hint {
+        display: none !important;
     }
-    
+
     /* 隱藏表格最後一欄的「操作」欄位 */
-    th:last-child, td:last-child { 
-        display: none !important; 
+    th:last-child,
+    td:last-child {
+        display: none !important;
     }
-    
+
     /* 頂部 Header 緊湊化排版 */
     .header {
         padding: 0 0 0.4rem 0 !important;
@@ -664,38 +753,42 @@ body {
         justify-content: space-between !important;
         align-items: flex-end !important;
     }
+
     .header h1 {
         font-size: 1.25rem !important;
         margin: 0 !important;
         color: #2b6cb0 !important;
     }
+
     .header h1 span {
         display: none !important;
     }
-    
+
     /* 將左右並排改為上下排列 */
-    .content-wrapper { 
-        display: block !important; 
+    .content-wrapper {
+        display: block !important;
     }
-    
+
     /* 強制在列印時展開統計內容 */
     #sidebar-content {
         display: block !important;
     }
-    
+
     /* 側邊欄統計區塊緊湊化，解除整大塊不分頁導致首頁空白的問題 */
-    .sidebar { 
+    .sidebar {
         width: 100% !important;
-        margin-bottom: 0.6rem !important; 
+        margin-bottom: 0.6rem !important;
         padding: 0 !important;
-        box-shadow: none !important; 
-        border: none !important; 
+        box-shadow: none !important;
+        border: none !important;
         background: transparent !important;
-        page-break-inside: auto !important; 
+        page-break-inside: auto !important;
     }
-    
+
     /* 各統計小計卡片排版 */
-    #print-section-household, #print-section-family, #print-section-combined {
+    #print-section-household,
+    #print-section-family,
+    #print-section-combined {
         background: #f8fafc !important;
         border: 1px solid #e2e8f0 !important;
         border-radius: 6px !important;
@@ -703,7 +796,7 @@ body {
         margin-bottom: 0.4rem !important;
         page-break-inside: avoid !important;
     }
-    
+
     .sidebar h2 {
         font-size: 0.95rem !important;
         margin: 0 0 0.35rem 0 !important;
@@ -711,7 +804,7 @@ body {
         color: #2d3748 !important;
         border-bottom: 1px solid #cbd5e0 !important;
     }
-    
+
     .summary-list {
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
@@ -719,7 +812,7 @@ body {
         margin-bottom: 0.35rem !important;
         width: 100% !important;
     }
-    
+
     .summary-item {
         display: flex !important;
         justify-content: space-between !important;
@@ -733,6 +826,7 @@ body {
         min-width: 0 !important;
         white-space: nowrap !important;
     }
+
     .summary-label {
         display: flex !important;
         align-items: center !important;
@@ -740,11 +834,13 @@ body {
         font-size: 10.5px !important;
         white-space: nowrap !important;
     }
+
     .cat-dot {
         width: 8px !important;
         height: 8px !important;
         flex-shrink: 0 !important;
     }
+
     .summary-value {
         font-size: 10.5px !important;
         font-weight: bold !important;
@@ -752,7 +848,7 @@ body {
         color: #2d3748 !important;
         margin-left: 0.3rem !important;
     }
-    
+
     /* 總計方塊去除厚重黑底/深綠底大色塊，改為清爽高雅的報表風格 */
     .total-box {
         padding: 0.35rem 0.6rem !important;
@@ -765,54 +861,63 @@ body {
         justify-content: space-between !important;
         align-items: center !important;
     }
+
     .total-box span {
         font-size: 0.85rem !important;
         font-weight: 600 !important;
         color: #4a5568 !important;
     }
+
     .total-box h3 {
         font-size: 1.05rem !important;
         margin: 0 !important;
         color: #1a202c !important;
         font-weight: bold !important;
     }
-    
-    .main-content { 
+
+    .main-content {
         width: 100% !important;
-        box-shadow: none !important; 
-        border: none !important; 
-        padding: 0 !important; 
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
     }
-    
+
     .main-header {
         margin-bottom: 0.4rem !important;
     }
+
     .main-header h2 {
         font-size: 1rem !important;
         color: #2d3748 !important;
     }
-    
-    .cashflow-section, .expense-section {
+
+    .cashflow-section,
+    .expense-section {
         margin-bottom: 0.8rem !important;
     }
-    .cashflow-section h3, .expense-section h3 {
+
+    .cashflow-section h3,
+    .expense-section h3 {
         font-size: 0.95rem !important;
         margin: 0.2rem 0 !important;
     }
-    
+
     /* 隱藏表頭的排序圖示，讓表頭簡潔不換行 */
     .sort-icon {
         display: none !important;
     }
-    
+
     /* 讓下拉選單和輸入框一視同仁地採用統一字體與大小 */
-    select, input, .cat-select, .usage-select { 
-        border: none !important; 
-        background: transparent !important; 
-        -webkit-appearance: none !important; 
-        appearance: none !important; 
-        color: #1a202c !important; 
-        padding: 0 !important; 
+    select,
+    input,
+    .cat-select,
+    .usage-select {
+        border: none !important;
+        background: transparent !important;
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        color: #1a202c !important;
+        padding: 0 !important;
         font-weight: 500 !important;
         font-size: 10.5px !important;
         line-height: 1.35 !important;
@@ -821,7 +926,7 @@ body {
         white-space: normal !important;
         min-width: 0 !important;
     }
-    
+
     /* 付款方式弱化為純文字，不再強調 */
     .bank-tag {
         background: transparent !important;
@@ -833,16 +938,17 @@ body {
         box-shadow: none !important;
         display: inline !important;
     }
-    
+
     /* 表格排版精細化：一視同仁，消除無謂留白 */
-    .transaction-table { 
+    .transaction-table {
         min-width: auto !important;
         width: 100% !important;
-        font-size: 10.5px !important; 
-        page-break-inside: auto; 
+        font-size: 10.5px !important;
+        page-break-inside: auto;
         border-collapse: collapse !important;
         table-layout: auto !important;
     }
+
     .transaction-table th {
         background: #edf2f7 !important;
         color: #2d3748 !important;
@@ -852,6 +958,7 @@ body {
         font-size: 10.5px !important;
         white-space: nowrap !important;
     }
+
     .transaction-table td {
         padding: 4px 4px !important;
         border: 1px solid #e2e8f0 !important;
@@ -859,7 +966,7 @@ body {
         line-height: 1.35 !important;
         vertical-align: middle !important;
     }
-    
+
     /* 家庭開支明細表格欄位寬度精確分配 (消除付款方式過寬留白，將空間留給明細與摘要) */
     .expense-section .transaction-table th:nth-child(1),
     .expense-section .transaction-table td:nth-child(1) {
@@ -869,6 +976,7 @@ body {
         white-space: nowrap !important;
         color: #718096 !important;
     }
+
     .expense-section .transaction-table th:nth-child(2),
     .expense-section .transaction-table td:nth-child(2) {
         width: 38px !important;
@@ -876,6 +984,7 @@ body {
         text-align: center !important;
         white-space: nowrap !important;
     }
+
     .expense-section .transaction-table th:nth-child(3),
     .expense-section .transaction-table td:nth-child(3) {
         width: 120px !important;
@@ -883,6 +992,7 @@ body {
         text-align: left !important;
         word-break: break-word !important;
     }
+
     .expense-section .transaction-table th:nth-child(4),
     .expense-section .transaction-table td:nth-child(4) {
         width: 60px !important;
@@ -890,6 +1000,7 @@ body {
         text-align: center !important;
         white-space: nowrap !important;
     }
+
     .expense-section .transaction-table th:nth-child(5),
     .expense-section .transaction-table td:nth-child(5) {
         width: 38px !important;
@@ -897,6 +1008,7 @@ body {
         text-align: center !important;
         white-space: nowrap !important;
     }
+
     .expense-section .transaction-table th:nth-child(6),
     .expense-section .transaction-table td:nth-child(6) {
         width: 82px !important;
@@ -905,6 +1017,7 @@ body {
         font-size: 10.5px !important;
         word-break: break-word !important;
     }
+
     .expense-section .transaction-table th:nth-child(7),
     .expense-section .transaction-table td:nth-child(7) {
         width: 58px !important;
@@ -912,13 +1025,14 @@ body {
         text-align: right !important;
         white-space: nowrap !important;
     }
+
     .expense-section .transaction-table th:nth-child(8),
     .expense-section .transaction-table td:nth-child(8) {
         width: auto !important;
         text-align: left !important;
         word-break: break-word !important;
     }
-    
+
     /* 現金流明細表格欄位寬度分配 */
     .cashflow-section .transaction-table th:nth-child(1),
     .cashflow-section .transaction-table td:nth-child(1) {
@@ -927,30 +1041,35 @@ body {
         white-space: nowrap !important;
         color: #718096 !important;
     }
+
     .cashflow-section .transaction-table th:nth-child(2),
     .cashflow-section .transaction-table td:nth-child(2) {
         width: 38px !important;
         text-align: center !important;
         white-space: nowrap !important;
     }
+
     .cashflow-section .transaction-table th:nth-child(3),
     .cashflow-section .transaction-table td:nth-child(3) {
         width: 140px !important;
         text-align: left !important;
         word-break: break-word !important;
     }
+
     .cashflow-section .transaction-table th:nth-child(4),
     .cashflow-section .transaction-table td:nth-child(4) {
         width: 110px !important;
         text-align: left !important;
         word-break: break-word !important;
     }
+
     .cashflow-section .transaction-table th:nth-child(5),
     .cashflow-section .transaction-table td:nth-child(5) {
         width: 65px !important;
         text-align: right !important;
         white-space: nowrap !important;
     }
+
     .cashflow-section .transaction-table th:nth-child(6),
     .cashflow-section .transaction-table td:nth-child(6) {
         width: auto !important;
@@ -963,16 +1082,18 @@ body {
         font-weight: 500 !important;
         color: #2d3748 !important;
     }
+
     .amount {
         font-size: 10.5px !important;
         font-family: monospace;
         font-weight: 600 !important;
         white-space: nowrap !important;
     }
-    tr { 
-        page-break-inside: avoid !important; 
+
+    tr {
+        page-break-inside: avoid !important;
     }
-    
+
     /* 現金流小計列 */
     .cashflow-summary-bar {
         background: #f7fafc !important;
@@ -982,11 +1103,12 @@ body {
         margin-top: 0.3rem !important;
         page-break-inside: avoid !important;
     }
-    
+
     /* 摘要欄位列印排版：隱藏單行輸入框，改以純文字區塊完整換行印出全部內容 */
     .summary-input {
         display: none !important;
     }
+
     .print-summary-text {
         display: inline-block !important;
         width: 100% !important;
@@ -1008,13 +1130,16 @@ body {
         border-radius: 4px !important;
         page-break-inside: avoid !important;
     }
+
     .event-notes-container #toggle-event-notes-btn,
     .event-notes-container #event-notes-status {
         display: none !important;
     }
+
     .event-notes-container #event-notes {
         display: none !important;
     }
+
     .print-notes-display {
         display: block !important;
         white-space: pre-wrap !important;
@@ -1023,6 +1148,7 @@ body {
         line-height: 1.35 !important;
         color: #2d3748 !important;
     }
+
     .event-notes-container.empty-notes {
         display: none !important;
     }
@@ -1040,8 +1166,13 @@ body {
 }
 
 @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 /* 年度報表專屬樣式 */
@@ -1056,7 +1187,8 @@ body {
     margin-bottom: 1.5rem;
 }
 
-#report-table th, #report-table td {
+#report-table th,
+#report-table td {
     padding: 0.75rem;
     font-size: 0.95rem;
     text-align: center;
@@ -1120,14 +1252,15 @@ body {
     padding: 0 !important;
     max-width: 520px !important;
     border: none !important;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.2) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2) !important;
     max-height: 90vh !important;
     overflow-y: auto !important;
 }
 
 #manual-modal .modal-header-banner {
     height: 10px;
-    background-color: #673ab7; /* 經典 Google 表單紫 */
+    background-color: #673ab7;
+    /* 經典 Google 表單紫 */
 }
 
 #manual-modal .modal-title-card {
@@ -1136,7 +1269,8 @@ body {
     padding: 1.5rem;
     border-radius: 8px;
     border: 1px solid #dadce0;
-    border-top: 8px solid #673ab7; /* 紫色頂條 */
+    border-top: 8px solid #673ab7;
+    /* 紫色頂條 */
     background-color: #ffffff;
 }
 
@@ -1236,4 +1370,153 @@ body {
 .log-ip-cell:hover {
     background-color: #ebf8ff !important;
     border-radius: 4px;
+}
+
+/* ==========================================================================
+   消費明細分類標籤（大項可收合／展開、小項可複選）
+   ========================================================================== */
+.tag-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    width: 100%;
+}
+
+.tag-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
+    font-size: 0.8rem;
+    color: #5f6368;
+}
+
+.tag-toolbar-actions {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.tag-toolbar-btn {
+    background: #ffffff;
+    color: #5f6368;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tag-toolbar-btn:hover {
+    background: #f3e8ff;
+    color: #673ab7;
+    border-color: #d6bcfa;
+}
+
+.tag-group {
+    background: #ffffff;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+
+.tag-group.open {
+    border-color: #b794f4;
+}
+
+.tag-group-header {
+    width: 100%;
+    background: #ffffff;
+    border: none;
+    padding: 0.55rem 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #202124;
+    text-align: left;
+    transition: background-color 0.15s ease;
+}
+
+.tag-group-header:hover {
+    background: #f8f5ff;
+}
+
+.tag-group-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.tag-group-arrow {
+    font-size: 0.72rem;
+    color: #673ab7;
+    display: inline-block;
+    width: 0.9rem;
+    text-align: center;
+}
+
+.tag-group-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #718096;
+}
+
+.tag-selected-badge {
+    background: #673ab7;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.45rem;
+    border-radius: 10px;
+}
+
+.tag-group-body {
+    display: none;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.65rem 0.75rem;
+    border-top: 1px solid #edf2f7;
+    background: #faf9fc;
+}
+
+.tag-group.open .tag-group-body {
+    display: flex;
+}
+
+.tag-option-btn {
+    background: #ffffff;
+    color: #3c4043;
+    border: 1px solid #cbd5e0;
+    padding: 0.3rem 0.65rem;
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tag-option-btn:hover {
+    border-color: #673ab7;
+    color: #673ab7;
+    background: #f3e8ff;
+}
+
+.tag-option-btn.selected {
+    background: #673ab7;
+    color: #ffffff;
+    border-color: #673ab7;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(103, 58, 183, 0.28);
 }

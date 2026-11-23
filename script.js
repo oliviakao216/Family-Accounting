@@ -1015,16 +1015,11 @@ async function init() {
         });
     }
 
-    // 消費明細輸入框失去焦點 (focus 改變) 時，若為新內容則自動新增為常用快速標籤
+    // 消費明細輸入框內容變動時，即時同步小項標籤的複選高亮狀態（不重繪、不影響大項展開狀態）
     const detailsInput = document.getElementById('manual-details');
     if (detailsInput) {
-        detailsInput.addEventListener('blur', (e) => {
-            const val = e.target.value.trim();
-            if (val && !QUICK_TAGS.includes(val) && val !== '生活費入帳（待確認）' && val !== '月度事件紀錄') {
-                QUICK_TAGS.push(val);
-                localStorage.setItem('customQuickTags', JSON.stringify(QUICK_TAGS));
-                renderQuickTags();
-            }
+        detailsInput.addEventListener('input', () => {
+            syncQuickTagSelectionUI();
         });
     }
 
@@ -2139,6 +2134,9 @@ function renderTable() {
                 document.querySelector('#manual-modal h3').textContent = 
                     (state.modalType === 'cashflow' ? '✏️ 編輯現金流記錄' : '✏️ 編輯隨手記帳 (家庭開支)') + ' (已還原草稿)';
             }
+
+            // 同步更新已選小項的高亮顯示與各分類已選數量
+            syncQuickTagSelectionUI();
             
             document.getElementById('manual-modal').classList.add('active');
         });
@@ -2228,6 +2226,8 @@ function updateSummary() {
 
     let familyHtml = '';
     let totalFamilyGrand = 0;
+    let hasXiuExpense = false;  // 追蹤當月是否有「綉」相關開支
+    let hasXuanExpense = false; // 追蹤當月是否有「瑄」相關開支
 
     // 遍歷所有歸屬項目進行分流與渲染
     for (const u in usageTotals) {
@@ -2252,26 +2252,32 @@ function updateSummary() {
             }
         });
         
-        // 1. 上方墊款區：維持只呈現「瑗家用墊款」這個歸屬的獨立統計 (結構與家庭開支完全統一)
+        // 1. 上方墊款區：維持只呈現「瑗家用墊款」這個歸屬的獨立統計 (數值不為 0 才顯示)
         if (u === '瑗家用墊款') {
-            householdHtml += `
-                <div style="margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-                    <h3 style="font-size: 1.05rem; color: #2b6cb0; margin-top: 0; margin-bottom: 0.5rem; border-bottom: 2px solid #3182ce; padding-bottom: 4px; font-weight: bold;">${u}</h3>
-                    <div class="summary-list">
-                        ${listHtml || '<div style="font-size:0.85rem; color:#a0aec0; padding: 0.5rem 0;">當月尚無此項交易</div>'}
+            if (uTotal !== 0) {
+                householdHtml += `
+                    <div style="margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <h3 style="font-size: 1.05rem; color: #2b6cb0; margin-top: 0; margin-bottom: 0.5rem; border-bottom: 2px solid #3182ce; padding-bottom: 4px; font-weight: bold;">${u}</h3>
+                        <div class="summary-list">
+                            ${listHtml}
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cbd5e0; font-size: 0.95rem; color: #2d3748;">
+                            <span>小計</span>
+                            <span>NT$ ${uTotal}</span>
+                        </div>
                     </div>
-                    <div style="display: flex; justify-content: space-between; font-weight: bold; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cbd5e0; font-size: 0.95rem; color: #2d3748;">
-                        <span>小計</span>
-                        <span>NT$ ${uTotal}</span>
-                    </div>
-                </div>
-            `;
+                `;
+            }
         } else {
             // 2. 下方家庭開支區：瑄開支、綉開支，以及未來新增的所有非瑗、非私用項目，各自獨立呈現
             totalFamilyGrand += uTotal;
             
             // 只有當該項目的加總金額不為 0 時，才在左側渲染其區塊，以防顯示無交易的空項目
             if (uTotal !== 0) {
+                // 記錄實際有值的成員，供標題括號動態顯示
+                if (u.includes('綉')) hasXiuExpense = true;
+                if (u.includes('瑄')) hasXuanExpense = true;
+
                 // 決定小計大項的標題與邊線顏色
                 const titleColor = u === '綉現金開支' ? '#2c7a7b' : (u === '瑄開支' ? '#b7791f' : '#4a5568');
                 const borderCol = u === '綉現金開支' ? '#319795' : (u === '瑄開支' ? '#dd6b20' : '#718096');
@@ -2280,7 +2286,7 @@ function updateSummary() {
                     <div style="margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <h3 style="font-size: 1.05rem; color: ${titleColor}; margin-top: 0; margin-bottom: 0.5rem; border-bottom: 2px solid ${borderCol}; padding-bottom: 4px; font-weight: bold;">${u}</h3>
                         <div class="summary-list">
-                            ${listHtml || '<div style="font-size:0.85rem; color:#a0aec0; padding: 0.5rem 0;">當月尚無此項交易</div>'}
+                            ${listHtml}
                         </div>
                         <div style="display: flex; justify-content: space-between; font-weight: bold; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #cbd5e0; font-size: 0.95rem; color: #2d3748;">
                             <span>小計</span>
@@ -2292,16 +2298,28 @@ function updateSummary() {
         }
     }
 
-    // 渲染上方墊款區 (結構與下方完全一致)
+    // 依當月實際有開支的成員，動態組合「家庭開支小計」與總支出括號文字
+    const familyMembers = `${hasXiuExpense ? '綉' : ''}${hasXuanExpense ? '瑄' : ''}`;
+    const familyBracket = familyMembers ? `(${familyMembers})` : '';
+    const familySectionTitle = document.getElementById('family-section-title');
+    if (familySectionTitle) {
+        familySectionTitle.textContent = `📈 家庭開支小計${familyBracket}`;
+    }
+    const familyGrandLabel = document.getElementById('family-grand-label');
+    if (familyGrandLabel) {
+        familyGrandLabel.textContent = `家庭開支總支出${familyBracket}`;
+    }
+
+    // 渲染上方墊款區
     const householdContainer = document.getElementById('household-sections-container') || document.getElementById('summary-list');
     if (householdContainer) {
-        householdContainer.innerHTML = householdHtml || '<div style="font-size:0.9rem; color:#a0aec0; padding:1rem; text-align:center;">當月尚無墊款交易</div>';
+        householdContainer.innerHTML = householdHtml;
     }
     
     // 渲染下方家庭開支區
     const familyContainer = document.getElementById('family-sections-container');
     if (familyContainer) {
-        familyContainer.innerHTML = familyHtml || '<div style="font-size:0.9rem; color:#a0aec0; padding:1rem; text-align:center;">當月尚無家庭開支交易</div>';
+        familyContainer.innerHTML = familyHtml;
     }
 
     // 渲染各家用分類合併小計 (瑗 + 瑄 + 綉等所有家庭項目的分類加總)
@@ -2331,23 +2349,6 @@ function updateSummary() {
     // 上方總計 (瑗家用墊款)
     grandTotalEl.textContent = `NT$ ${totalHouseholdGrand}`;
     
-    // 宗親會發票區塊顯示/隱藏控制：當月只要有任何一筆勾選宗親會才顯示，否則在總計區塊完全隱藏
-    const hasClanInvoice = state.bankRecords.some(r => r.customSummary && (r.customSummary.includes(' [發票]') || r.customSummary.includes(' [宗親會]')));
-    const hhInvoiceBox = document.getElementById('household-invoice-box');
-    const hhGrandBox = document.getElementById('household-grand-box');
-
-    if (hhInvoiceBox) {
-        if (hasClanInvoice) {
-            hhInvoiceBox.classList.remove('is-hidden');
-            hhInvoiceBox.style.display = 'block';
-            if (hhGrandBox) hhGrandBox.style.marginBottom = '1rem';
-        } else {
-            hhInvoiceBox.classList.add('is-hidden');
-            hhInvoiceBox.style.display = 'none';
-            if (hhGrandBox) hhGrandBox.style.marginBottom = '2rem';
-        }
-    }
-
     // 宗親會發票當月合計金額
     const hhInvoiceEl = document.getElementById('household-invoice-total');
     if (hhInvoiceEl) hhInvoiceEl.textContent = `NT$ ${householdInvoiceTotal}`;
@@ -2357,8 +2358,55 @@ function updateSummary() {
     if (fGT) fGT.textContent = `NT$ ${totalFamilyGrand}`;
     
     // 合併總計 (上方墊款 + 下方家庭開支) -> 瑗、瑄、綉等全部家用開支的總計
+    const combinedGrandTotal = totalHouseholdGrand + totalFamilyGrand;
     const cGT = document.getElementById('combined-grand-total');
-    if (cGT) cGT.textContent = `NT$ ${totalHouseholdGrand + totalFamilyGrand}`;
+    if (cGT) cGT.textContent = `NT$ ${combinedGrandTotal}`;
+
+    // 左側統計區塊顯示／隱藏控制：數值為 0 者自動隱藏，有值才顯示
+    const hasHouseholdValue = totalHouseholdGrand !== 0;
+    const hasInvoiceValue = householdInvoiceTotal !== 0;
+    const hasFamilyValue = totalFamilyGrand !== 0;
+    const hasCombinedValue = combinedGrandTotal !== 0;
+
+    // 1. 控制「瑗家用墊款」區塊、子項目與宗親會發票區塊
+    const secHousehold = document.getElementById('print-section-household');
+    const hhTitle = document.getElementById('household-section-title');
+    const hhGrandBox = document.getElementById('household-grand-box');
+    const hhInvoiceBox = document.getElementById('household-invoice-box');
+
+    if (secHousehold) {
+        // 墊款與宗親會發票皆為 0 時隱藏整個區塊
+        secHousehold.classList.toggle('is-hidden', !hasHouseholdValue && !hasInvoiceValue);
+    }
+    if (hhTitle) hhTitle.classList.toggle('is-hidden', !hasHouseholdValue);
+    if (householdContainer) householdContainer.classList.toggle('is-hidden', !hasHouseholdValue);
+    if (hhGrandBox) {
+        hhGrandBox.classList.toggle('is-hidden', !hasHouseholdValue);
+        hhGrandBox.style.marginBottom = hasInvoiceValue ? '1rem' : '2rem';
+    }
+    if (hhInvoiceBox) {
+        hhInvoiceBox.classList.toggle('is-hidden', !hasInvoiceValue);
+        hhInvoiceBox.style.display = hasInvoiceValue ? 'block' : 'none';
+    }
+
+    // 2. 控制「家庭開支(綉瑄)」區塊：總額為 0 時隱藏
+    const secFamily = document.getElementById('print-section-family');
+    if (secFamily) {
+        secFamily.classList.toggle('is-hidden', !hasFamilyValue);
+    }
+
+    // 3. 控制「各家用分類合併小計」區塊：合併總計為 0 時隱藏
+    const secCombined = document.getElementById('print-section-combined');
+    if (secCombined) {
+        secCombined.classList.toggle('is-hidden', !hasCombinedValue);
+    }
+
+    // 4. 若三個左側統計區塊皆無數值，顯示空白提示，否則隱藏提示
+    const emptyHint = document.getElementById('sidebar-empty-hint');
+    if (emptyHint) {
+        const hasAnySummary = hasHouseholdValue || hasInvoiceValue || hasFamilyValue || hasCombinedValue;
+        emptyHint.classList.toggle('is-hidden', hasAnySummary);
+    }
 
     // 更新家庭現金流統計列 (區分：生活費流入、實質代墊償付流出，以及待返還欠款聲明)
     const cashflowSummaryBar = document.getElementById('cashflow-summary-bar');
@@ -2424,8 +2472,8 @@ function updateSummary() {
         cashflowSummaryBar.innerHTML = barHtml;
     }
 
-    // 更新年度發票合計 (當月有勾選宗親會時才需要查詢與更新)
-    if (hasClanInvoice) {
+    // 更新年度發票合計 (當月宗親會發票有值時才需要查詢與更新)
+    if (hasInvoiceValue) {
         updateYearInvoiceTotal();
     }
 }
@@ -2480,7 +2528,103 @@ async function updateYearInvoiceTotal(forceRefresh = false) {
     }
 }
 
-// 快速標籤渲染函數 (依據記帳模式切換顯示家庭開支常用標籤或現金流常用標籤)
+// 消費明細分類標籤清單（大項僅供收合／展開，小項才可複選）
+const EXPENSE_TAG_GROUPS = [
+    {
+        group: "食品與營養",
+        items: ["麵包", "吐司", "餐費", "便當", "蔬菜", "雞蛋", "湯底", "花生醬", "雞精", "牛奶", "完膳", "補體康"]
+    },
+    {
+        group: "醫療與照護",
+        items: [
+            "醫藥費", "藥品", "抗生素", "麻醉藥", "眼藥", "耳藥", "鼻噴劑", "樂可樂舒", "鼻胃管", "鼻胃管更換", "餵食空針",
+            "空膠囊", "生理食鹽水", "棉棒", "尿布", "隔尿墊", "濕紙巾", "潔牙刷", "漱口水", "假牙清潔錠", "人工皮", "保護噴劑",
+            "藥膏", "乳液", "約束手套", "防拔手套加強套", "就醫", "輸血"
+        ]
+    },
+    {
+        group: "交通與輔具",
+        items: ["交通費", "就醫交通費", "櫟安交通費", "櫟安司機搬運費", "輪椅維修", "輪椅配件", "輪椅爬梯機輔助板", "爬梯機", "床扶手"]
+    },
+    {
+        group: "外籍看護",
+        items: ["外看薪資", "外看餐費", "外看請假費用", "外看保險費", "外看仲介費", "就業安定費"]
+    },
+    {
+        group: "居家與生活",
+        items: ["家用品", "垃圾袋", "櫃子", "層板", "鋸子", "枕頭", "長褲", "剪髮", "電池", "溫泉粉", "脫膠噴劑", "清鼠費用", "防滑止滑墊", "端午用品"]
+    },
+    {
+        group: "稅費與公共支出",
+        items: ["水費", "電費", "電話費", "第四台", "勞保費", "健保費", "房屋稅", "地價稅", "綜合所得稅", "國有財產局地租"]
+    },
+    {
+        group: "帳務調整",
+        items: ["代墊款", "代墊款補付", "溢付款", "少付款", "退款", "重複記帳沖銷"]
+    }
+];
+
+// 解析消費明細輸入框內的複選項目（以頓號「、」分隔）
+function parseDetailItems(rawText) {
+    if (!rawText) return [];
+    return rawText
+        .split(/[、,]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+}
+
+// 切換單一小項的複選狀態，並同步回寫至消費明細輸入框
+function toggleExpenseTagItem(itemName) {
+    const detailsInput = document.getElementById('manual-details');
+    if (!detailsInput) return;
+
+    const currentItems = parseDetailItems(detailsInput.value);
+    const existsIndex = currentItems.indexOf(itemName);
+
+    if (existsIndex !== -1) {
+        // 已選取 -> 再次點擊則取消選取
+        currentItems.splice(existsIndex, 1);
+    } else {
+        // 未選取 -> 加入複選清單
+        currentItems.push(itemName);
+    }
+
+    detailsInput.value = currentItems.join('、');
+    syncQuickTagSelectionUI();
+}
+
+// 同步小項按鈕的複選高亮樣式，以及各大項標題列上的「已選 N」徽章
+function syncQuickTagSelectionUI() {
+    const container = document.getElementById('quick-tags');
+    const detailsInput = document.getElementById('manual-details');
+    if (!container || !detailsInput) return;
+
+    const selectedSet = new Set(parseDetailItems(detailsInput.value));
+
+    // 更新每個大項內的已選狀態與數量統計
+    container.querySelectorAll('.tag-group').forEach(groupEl => {
+        let selectedCount = 0;
+        groupEl.querySelectorAll('.tag-option-btn').forEach(btn => {
+            const itemName = btn.getAttribute('data-tag');
+            const isSelected = selectedSet.has(itemName);
+            btn.classList.toggle('selected', isSelected);
+            btn.textContent = isSelected ? `✓ ${itemName}` : itemName;
+            if (isSelected) selectedCount++;
+        });
+
+        const badge = groupEl.querySelector('.tag-selected-badge');
+        if (badge) {
+            if (selectedCount > 0) {
+                badge.textContent = `已選 ${selectedCount}`;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    });
+}
+
+// 快速標籤渲染函數（家庭現金流顯示專屬標籤；家庭開支顯示 7 大類可收合＋小項複選清單，預設全部收合）
 function renderQuickTags() {
     const container = document.getElementById('quick-tags');
     if (!container) return;
@@ -2496,6 +2640,7 @@ function renderQuickTags() {
         
         cashflowTags.forEach(tag => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'quick-tag';
             btn.style.background = '#ebf8ff';
             btn.style.borderColor = '#bee3f8';
@@ -2512,120 +2657,106 @@ function renderQuickTags() {
         return;
     }
     
-    // 2. 家庭開支模式的快速標籤
-    QUICK_TAGS.forEach(tag => {
-        const btn = document.createElement('button');
-        btn.className = 'quick-tag';
-        btn.textContent = tag;
-        btn.onclick = () => { 
-            const detailsInput = document.getElementById('manual-details');
-            if (detailsInput) {
-                detailsInput.value = tag;
-            }
-        };
-        container.appendChild(btn);
-    });
-    
-    // 新增常用項目按鈕
-    const addBtn = document.createElement('button');
-    addBtn.className = 'quick-tag';
-    addBtn.style.background = '#edf2f7';
-    addBtn.style.color = 'var(--primary-color)';
-    addBtn.textContent = '➕ 新增常用項目';
-    addBtn.onclick = () => {
-        const newTag = prompt('請輸入新的標籤名稱：');
-        if (newTag && newTag.trim()) {
-            QUICK_TAGS.push(newTag.trim());
-            localStorage.setItem('customQuickTags', JSON.stringify(QUICK_TAGS));
-            renderQuickTags();
-        }
-    };
-    container.appendChild(addBtn);
+    // 2. 家庭開支模式：建立 7 大分類手風琴容器（大項僅供展開／收合，小項支援複選，預設全收合）
+    const wrapper = document.createElement('div');
+    wrapper.className = 'tag-accordion-list';
 
-    // 管理項目按鈕 (修改/更名常用項目標籤)
-    const manageBtn = document.createElement('button');
-    manageBtn.className = 'quick-tag';
-    manageBtn.style.background = '#edf2f7';
-    manageBtn.style.color = '#744210';
-    manageBtn.textContent = '⚙️ 管理項目';
-    manageBtn.onclick = () => {
-        handleManageQuickTags();
-    };
-    container.appendChild(manageBtn);
-}
+    // 頂部精簡工具列：提示文字 + 全部展開/收合 + 清空已選
+    const toolbar = document.createElement('div');
+    toolbar.className = 'tag-toolbar';
+    toolbar.innerHTML = `
+        <span>點擊大項展開／收合，小項可複選</span>
+        <div class="tag-toolbar-actions">
+            <button type="button" class="tag-toolbar-btn" id="tag-toggle-all-btn">全部展開</button>
+            <button type="button" class="tag-toolbar-btn" id="tag-clear-all-btn">清空已選</button>
+        </div>
+    `;
+    wrapper.appendChild(toolbar);
 
-// 管理與修改常用標籤更名（同步雲端批次更名）
-async function handleManageQuickTags() {
-    if (QUICK_TAGS.length === 0) {
-        alert("目前尚無常用項目可供管理。");
-        return;
-    }
-    
-    let promptMsg = "目前的常用項目（明細）如下：\n";
-    QUICK_TAGS.forEach((d, i) => {
-        promptMsg += `${i + 1}. ${d}\n`;
-    });
-    promptMsg += "\n請輸入您想要【修改名稱】的明細項目編號 (如 1) 或完整名稱：";
-    
-    const choice = prompt(promptMsg);
-    if (!choice) return;
-    
-    let oldName = "";
-    const idx = parseInt(choice.trim(), 10);
-    if (!idx || idx < 1 || idx > QUICK_TAGS.length) {
-        const found = QUICK_TAGS.find(d => d === choice.trim());
-        if (found) oldName = found;
-    } else {
-        oldName = QUICK_TAGS[idx - 1];
-    }
-    
-    if (!oldName) {
-        alert("找不到您輸入的項目，操作已取消。");
-        return;
-    }
-    
-    const newName = prompt(`請輸入「${oldName}」的新名稱：`);
-    if (!newName || !newName.trim()) {
-        alert("名稱不可為空，操作已取消。");
-        return;
-    }
-    
-    const cleanNewName = newName.trim();
-    if (QUICK_TAGS.includes(cleanNewName)) {
-        alert("該項目名稱已存在！");
-        return;
-    }
-    
-    const index = QUICK_TAGS.indexOf(oldName);
-    if (index !== -1) {
-        QUICK_TAGS[index] = cleanNewName;
-        localStorage.setItem('customQuickTags', JSON.stringify(QUICK_TAGS));
-    }
-    
-    if (confirm(`是否要同步將雲端資料庫中，所有消費明細為「${oldName}」的歷史交易紀錄一次性更名為「${cleanNewName}」？\n（這能避免舊帳務分析時出現分類斷層）`)) {
-        try {
-            const { error } = await supabaseClient
-                .from('transactions')
-                .update({ details: cleanNewName })
-                .eq('details', oldName);
-                
-            if (error) throw error;
-            
-            state.bankRecords.forEach(r => {
-                if (r.details === oldName) {
-                    r.details = cleanNewName;
-                }
+    // 依序渲染 7 個大項（預設不加 open 類別，即全部收合）
+    EXPENSE_TAG_GROUPS.forEach(({ group, items }) => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'tag-group';
+
+        // 大項標題按鈕：只負責切換展開／收合，不是可選項目
+        const headerBtn = document.createElement('button');
+        headerBtn.type = 'button';
+        headerBtn.className = 'tag-group-header';
+        headerBtn.innerHTML = `
+            <span class="tag-group-title">
+                <span class="tag-group-arrow">▶</span>
+                <span>${group}</span>
+            </span>
+            <span class="tag-group-meta">
+                <span class="tag-selected-badge" style="display: none;"></span>
+                <span>${items.length} 項</span>
+            </span>
+        `;
+
+        headerBtn.addEventListener('click', () => {
+            const isOpen = groupEl.classList.toggle('open');
+            const arrow = headerBtn.querySelector('.tag-group-arrow');
+            if (arrow) arrow.textContent = isOpen ? '▼' : '▶';
+            updateToggleAllButtonText();
+        });
+
+        // 小項按鈕區（支援複選）
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'tag-group-body';
+
+        items.forEach(itemName => {
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            itemBtn.className = 'tag-option-btn';
+            itemBtn.setAttribute('data-tag', itemName);
+            itemBtn.textContent = itemName;
+            itemBtn.addEventListener('click', () => {
+                toggleExpenseTagItem(itemName);
             });
-            
-            alert(`✅ 同步修改完成！已更新歷史資料中的消費明細名稱。`);
-        } catch (err) {
-            console.error("同步失敗:", err.message);
-            alert(`❌ 雲端更新失敗: ${err.message}`);
-        }
+            bodyEl.appendChild(itemBtn);
+        });
+
+        groupEl.appendChild(headerBtn);
+        groupEl.appendChild(bodyEl);
+        wrapper.appendChild(groupEl);
+    });
+
+    container.appendChild(wrapper);
+
+    // 輔助函式：更新「全部展開／全部收合」按鈕文字
+    const toggleAllBtn = wrapper.querySelector('#tag-toggle-all-btn');
+    const clearAllBtn = wrapper.querySelector('#tag-clear-all-btn');
+
+    function updateToggleAllButtonText() {
+        if (!toggleAllBtn) return;
+        const groups = wrapper.querySelectorAll('.tag-group');
+        const allOpen = Array.from(groups).every(g => g.classList.contains('open'));
+        toggleAllBtn.textContent = allOpen ? '全部收合' : '全部展開';
     }
-    
-    renderQuickTags();
-    renderTable();
+
+    if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', () => {
+            const groups = wrapper.querySelectorAll('.tag-group');
+            const allOpen = Array.from(groups).every(g => g.classList.contains('open'));
+            groups.forEach(g => {
+                g.classList.toggle('open', !allOpen);
+                const arrow = g.querySelector('.tag-group-arrow');
+                if (arrow) arrow.textContent = !allOpen ? '▼' : '▶';
+            });
+            updateToggleAllButtonText();
+        });
+    }
+
+    if (clearAllBtn) {
+        clearAllBtn.addEventListener('click', () => {
+            const detailsInput = document.getElementById('manual-details');
+            if (detailsInput) detailsInput.value = '';
+            syncQuickTagSelectionUI();
+        });
+    }
+
+    // 初次渲染完畢後，依目前消費明細輸入框內容同步已選狀態
+    syncQuickTagSelectionUI();
 }
 
 // 手動新增視窗
@@ -2720,6 +2851,9 @@ if (addExpenseBtn) {
         if (restored) {
             document.querySelector('#manual-modal h3').textContent = '🛒 雲端隨手記帳 (已還原草稿)';
         }
+
+        // 同步更新已選小項的高亮顯示與各分類已選數量
+        syncQuickTagSelectionUI();
         
         manualModal.classList.add('active');
     });
