@@ -2126,6 +2126,7 @@ function renderTable() {
                 detailsInput.value = detailsVal;
             }
             
+            document.getElementById('manual-note').value = record.customSummary || '';
             document.getElementById('manual-amount').value = record.amountTWD;
             if (catSelect) catSelect.value = record.category;
             
@@ -2148,7 +2149,8 @@ function renderTable() {
 
             // 同步更新已選小項的高亮顯示與各分類已選數量
             syncQuickTagSelectionUI();
-            
+            renderNoteHistory();
+
             document.getElementById('manual-modal').classList.add('active');
         });
     });
@@ -2595,6 +2597,39 @@ function parseDetailItems(rawText) {
         .filter(Boolean);
 }
 
+// 依選的小類，顯示旗下曾經使用過的備註（點一下填入備註欄）
+function renderNoteHistory() {
+    const container = document.getElementById('manual-note-history');
+    const detailsInput = document.getElementById('manual-details');
+    const noteInput = document.getElementById('manual-note');
+    if (!container || !detailsInput || !noteInput) return;
+    container.innerHTML = '';
+    const selected = parseDetailItems(detailsInput.value);
+    if (selected.length === 0) return;
+    const item = selected[0];
+    const itemLabel = classifyReportRow(item, '未分類', '');
+    const counts = {};
+    (allTransactions || []).forEach(r => {
+        const cleanDetail = (r.details || '').replace(' [發票]', '').replace(' [宗親會]', '').trim();
+        if (!cleanDetail) return;
+        const first = parseDetailItems(cleanDetail)[0] || cleanDetail;
+        const label = classifyReportRow(cleanDetail, r.category || '未分類', (r.custom_summary || ''));
+        if (first !== item && label !== itemLabel) return;
+        const note = (r.custom_summary || '').replace(' [發票]', '').replace(' [宗親會]', '').trim();
+        if (note) counts[note] = (counts[note] || 0) + 1;
+        // 舊的細項名稱本身也是備註候選（如抗生素、櫃子、便當）
+        if (first !== item && first.length <= 12) counts[first] = (counts[first] || 0) + 1;
+    });
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 20).forEach(([note, n]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-tag';
+        btn.textContent = n > 1 ? `${note} ×${n}` : note;
+        btn.onclick = () => { noteInput.value = note; };
+        container.appendChild(btn);
+    });
+}
+
 // 切換單一小項的複選狀態，並同步回寫至消費明細輸入框
 function toggleExpenseTagItem(itemName) {
     const detailsInput = document.getElementById('manual-details');
@@ -2613,6 +2648,7 @@ function toggleExpenseTagItem(itemName) {
 
     detailsInput.value = currentItems.join('、');
     syncQuickTagSelectionUI();
+    renderNoteHistory();
 }
 
 // 同步小項按鈕的複選高亮樣式，以及各大項標題列上的「已選 N」徽章
@@ -2812,11 +2848,13 @@ if (addCashflowBtn) {
         }
         
         document.getElementById('manual-amount').value = "";
+        document.getElementById('manual-note').value = "";
         document.getElementById('manual-bank').value = "現金";
-        
+
         updateManualDateByDefault(state.currentMonth);
         renderQuickTags();
-        
+        renderNoteHistory();
+
         // 嘗試還原 10 分鐘內未完成之新增草稿
         const restored = checkAndRestoreDraft('cashflow', null);
         if (restored) {
@@ -2856,8 +2894,9 @@ if (addExpenseBtn) {
         }
         
         document.getElementById('manual-amount').value = "";
+        document.getElementById('manual-note').value = "";
         document.getElementById('manual-bank').value = "現金";
-        
+
         // 動態渲染手動新增 Modal 裡面的歸屬選單
         const manualUsageSelect = document.getElementById('manual-usage');
         if (manualUsageSelect) {
@@ -2910,6 +2949,8 @@ if (manualCatSelectEl) {
     });
 }
 
+document.getElementById('manual-details').addEventListener('input', renderNoteHistory);
+
 document.getElementById('confirm-manual-btn').addEventListener('click', async () => {
     // 強制使目前焦點元素失去焦點，以觸發手機瀏覽器的選單數值同步
     if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -2936,6 +2977,7 @@ document.getElementById('confirm-manual-btn').addEventListener('click', async ()
     const usage = state.modalType === 'cashflow' ? '私用' : document.getElementById('manual-usage').value;
     const selectedMonth = document.getElementById('manual-month').value;
     const bankVal = cleanBankName(document.getElementById('manual-bank').value);
+    const noteVal = document.getElementById('manual-note').value.trim();
     
     let amountTWD = NaN;
     if (amountStr) {
@@ -2965,7 +3007,8 @@ document.getElementById('confirm-manual-btn').addEventListener('click', async ()
                 category: cat,
                 usageType: usage,
                 month: selectedMonth,
-                bank: bankVal
+                bank: bankVal,
+                customSummary: noteVal || null
             });
 
             // 若修改後的月份與當前畫面月份不同，從當前畫面移除這筆資料
@@ -3002,7 +3045,8 @@ document.getElementById('confirm-manual-btn').addEventListener('click', async ()
                 amount_foreign: null,
                 currency: "TWD",
                 category: cat,
-                usage_type: usage
+                usage_type: usage,
+                custom_summary: noteVal || null
             };
 
             const { error } = await supabaseClient.from('transactions').insert([newRecord]);
@@ -3021,7 +3065,8 @@ document.getElementById('confirm-manual-btn').addEventListener('click', async ()
                     id: newRecord.id, month: newRecord.month, bank: newRecord.bank,
                     date: newRecord.date, details: newRecord.details, amountTWD: newRecord.amount_twd,
                     amountForeign: newRecord.amount_foreign, currency: newRecord.currency,
-                    category: newRecord.category, usageType: newRecord.usage_type
+                    category: newRecord.category, usageType: newRecord.usage_type,
+                    customSummary: newRecord.custom_summary
                 });
                 
                 autoCategorizeBase();
