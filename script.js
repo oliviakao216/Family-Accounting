@@ -4043,11 +4043,11 @@ async function loadReportData() {
         const fmtShare = val => yearlyGrandTotal !== 0 ? `${(val / yearlyGrandTotal * 100).toFixed(1)}%` : '-';
         const cellStyle = val => `font-family: monospace; border-top: 1px solid #cbd5e0;${val < 0 ? ' color: #c53030;' : ''}`;
 
-        const renderRow = (label, isSubtotal = false, expandable = false) => {
+        const renderRow = (label, isSubtotal = false, expandable = false, sectionClass = '') => {
             const monthlyTotals = dataStructure[label];
             const rowTotal = rowTotalOf(label);
             const groupId = 'report-detail-' + label.replace(/[^\w\u4e00-\u9fff]/g, '');
-            let rowHtml = `<tr${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
+            let rowHtml = `<tr class="${sectionClass}"${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
                 <td style="text-align: left; padding-left: 1.5rem; font-weight: bold; color: var(--text-primary); border-top: 1px solid #cbd5e0;">${expandable ? '<span class="report-expand-arrow">▸</span> ' : ''}${label}</td>`;
             for (let i = 0; i < 12; i++) {
                 rowHtml += `<td class="text-right" style="${cellStyle(monthlyTotals[i])}">${fmt(monthlyTotals[i])}</td>`;
@@ -4059,7 +4059,7 @@ async function loadReportData() {
                     .map(([name, v]) => ({ name, months: v.months, count: v.count, total: v.months.reduce((a, b) => a + b, 0) }))
                     .sort((a, b) => b.total - a.total);
                 entries.forEach(e => {
-                    rowHtml += `<tr class="${groupId}" style="display: none; background: #f7fafc;">
+                    rowHtml += `<tr class="${groupId} ${sectionClass}" style="display: none; background: #f7fafc;">
                         <td style="text-align: left; padding-left: 2.8rem; color: var(--text-secondary); font-size: 0.85rem; white-space: normal;">${escHtml(e.name)}</td>`;
                     for (let i = 0; i < 12; i++) {
                         rowHtml += `<td class="text-right" style="${cellStyle(e.months[i])}; color: var(--text-secondary);">${fmt(e.months[i])}</td>`;
@@ -4070,8 +4070,8 @@ async function loadReportData() {
             return rowHtml;
         };
 
-        const sectionHeader = title =>
-            `<tr><td colspan="15" style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;">${title}</td></tr>`;
+        const sectionHeader = (title, sectionClass) =>
+            `<tr onclick="toggleReportDetail('${sectionClass}', this)" style="cursor: pointer;" title="點一下收合／展開大類"><td colspan="15" style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;"><span class="report-expand-arrow">▾</span> ${title}</td></tr>`;
 
         // 重要支出小計與其他歸納小計（暫存在 dataStructure 供 renderRow 使用）
         const addSubtotal = (label, labels) => {
@@ -4087,15 +4087,16 @@ async function loadReportData() {
 
         let html = '';
         REPORT_SECTIONS.forEach(sec => {
-            html += sectionHeader(sec.title);
-            sec.items.forEach(item => { html += renderRow(item, false, true); });
-            if (sec.items.length > 1) html += renderRow(sec.title + '小計', true);
+            const sectionClass = 'report-section-' + sec.title.replace(/[^\w\u4e00-\u9fff]/g, '');
+            html += sectionHeader(sec.title, sectionClass);
+            sec.items.forEach(item => { html += renderRow(item, false, true, sectionClass); });
+            if (sec.items.length > 1) html += renderRow(sec.title + '小計', true, false, sectionClass);
         });
 
         if (visibleGroups.length > 0) {
-            html += sectionHeader('其他');
-            visibleGroups.forEach(label => { html += renderRow(label, false, true); });
-            html += renderRow('其他小計', true);
+            html += sectionHeader('其他', 'report-section-其他');
+            visibleGroups.forEach(label => { html += renderRow(label, false, true, 'report-section-其他'); });
+            html += renderRow('其他小計', true, false, 'report-section-其他');
         }
 
         // 月份合計：應與記帳頁每月合併總計一致
