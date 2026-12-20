@@ -3771,9 +3771,14 @@ function updateReportYearLabel() {
 // 年度報表重要支出項目（保留原有 18 項與順序，這些都是重要支出，逐項呈現）
 const REPORT_ITEMS = [
     "水費", "電費", "電話費", "房屋稅",
-    "地價稅", "國有財產局地租", "外看薪水", "外看餐費", "勞保費",
+    "地價稅", "國有財產局地租", "勞保費",
     "健保費", "餐食", "鼻胃管插管",
-    "墊款少付費用", "就業安定費"
+    "墊款少付費用"
+];
+
+// 外看費用是固定大類，就業安定費屬於外看費用
+const REPORT_CAREGIVER_ITEMS = [
+    "外看薪水", "外看餐費", "就業安定費", "外看保險費", "外看仲介費", "外看請假費用"
 ];
 
 // 交通費是固定大類，包含各種和行有關的
@@ -3913,7 +3918,7 @@ async function loadReportData() {
             .like('month', `${reportState.currentYear}%`)
             .order('month', { ascending: true }));
 
-        const allLabels = [...REPORT_ITEMS, ...REPORT_TRANSPORT_ITEMS, ...REPORT_GROUP_ORDER];
+        const allLabels = [...REPORT_ITEMS, ...REPORT_CAREGIVER_ITEMS, ...REPORT_TRANSPORT_ITEMS, ...REPORT_GROUP_ORDER];
         const dataStructure = {};
         allLabels.forEach(label => {
             dataStructure[label] = Array(12).fill(0);
@@ -3994,12 +3999,17 @@ async function loadReportData() {
         };
         const visibleGroups = [...REPORT_GROUP_ORDER, ...dynamicLabels].filter(label => rowTotalOf(label) !== 0);
         addSubtotal('重要支出小計', REPORT_ITEMS);
+        addSubtotal('外看費用小計', REPORT_CAREGIVER_ITEMS);
         addSubtotal('交通費小計', REPORT_TRANSPORT_ITEMS);
         addSubtotal('其他歸納小計', visibleGroups);
 
         let html = sectionHeader('重要支出');
         REPORT_ITEMS.forEach(item => { html += renderRow(item); });
         html += renderRow('重要支出小計', true);
+
+        html += sectionHeader('外看費用');
+        REPORT_CAREGIVER_ITEMS.forEach(item => { html += renderRow(item, false, true); });
+        html += renderRow('外看費用小計', true);
 
         html += sectionHeader('交通費');
         REPORT_TRANSPORT_ITEMS.forEach(item => { html += renderRow(item, false, true); });
