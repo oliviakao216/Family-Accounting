@@ -4075,8 +4075,18 @@ async function loadReportData() {
             return rowHtml;
         };
 
-        const sectionHeader = (title, sectionClass) =>
-            `<tr onclick="toggleReportDetail('${sectionClass}', this)" style="cursor: pointer;" title="點一下收合／展開大類"><td colspan="15" style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;"><span class="report-expand-arrow">▾</span> ${title}</td></tr>`;
+        const sectionHeader = (title, sectionClass) => {
+            const subtotalLabel = title + '小計';
+            const months = dataStructure[subtotalLabel] || Array(12).fill(0);
+            const total = months.reduce((a, b) => a + b, 0);
+            let row = `<tr onclick="toggleReportDetail('${sectionClass}', this)" style="cursor: pointer;" title="點一下收合／展開大類"><td style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;"><span class="report-expand-arrow">▾</span> ${title}</td>`;
+            for (let i = 0; i < 12; i++) {
+                row += `<td class="text-right" style="font-weight: bold; background: #ebf8ff; color: #2b6cb0; ${cellStyle(months[i])}">${fmt(months[i])}</td>`;
+            }
+            row += `<td class="text-right" style="font-weight: bold; background: #ebf8ff; color: #2b6cb0; ${cellStyle(total)}">${fmt(total)}</td>`;
+            row += `<td class="text-right" style="font-weight: bold; background: #ebf8ff; color: #2b6cb0; ${cellStyle(total)}">${fmtShare(total)}</td></tr>`;
+            return row;
+        };
 
         // 重要支出小計與其他歸納小計（暫存在 dataStructure 供 renderRow 使用）
         const addSubtotal = (label, labels) => {
