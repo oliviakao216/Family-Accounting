@@ -4045,7 +4045,7 @@ async function loadReportData() {
                     .sort((a, b) => b.total - a.total);
                 entries.forEach(e => {
                     rowHtml += `<tr class="${groupId}" style="display: none; background: #f7fafc;">
-                        <td style="text-align: left; padding-left: 2.8rem; color: var(--text-secondary); font-size: 0.85rem; white-space: normal;">${escHtml(e.name)}${e.count > 1 ? ` ×${e.count}` : ''}</td>`;
+                        <td style="text-align: left; padding-left: 2.8rem; color: var(--text-secondary); font-size: 0.85rem; white-space: normal;">${escHtml(e.name)}</td>`;
                     for (let i = 0; i < 12; i++) {
                         rowHtml += `<td class="text-right" style="${cellStyle(e.months[i])}; color: var(--text-secondary);">${fmt(e.months[i])}</td>`;
                     }
