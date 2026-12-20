@@ -3768,23 +3768,16 @@ function updateReportYearLabel() {
     }
 }
 
-// 年度報表重要支出項目（保留原有 18 項與順序，這些都是重要支出，逐項呈現）
-const REPORT_ITEMS = [
-    "水費", "電費", "電話費", "房屋稅",
-    "地價稅", "國有財產局地租", "勞保費",
-    "健保費", "餐食", "鼻胃管插管",
-    "墊款少付費用"
+// 年度報表大類：每個大類自己一區，下面分細項（健保、勞保都算母親照顧；地租在稅費與地租）
+const REPORT_SECTIONS = [
+    { title: "母親照顧", items: ["營養補給", "照護用品", "母親照顧（就醫與藥）", "鼻胃管插管", "健保費", "勞保費", "母親照顧（其他）"] },
+    { title: "外看費用", items: ["外看薪水", "外看餐費", "就業安定費", "外看保險費", "外看仲介費", "外看請假費用"] },
+    { title: "交通費", items: ["櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅"] },
+    { title: "家用", items: ["居家與生活用品", "電話費", "電費", "水費"] },
+    { title: "稅費與地租", items: ["國有財產局地租", "地價稅", "房屋稅", "綜合所得稅"] },
+    { title: "餐食", items: ["餐食"] }
 ];
-
-// 外看費用是固定大類，就業安定費屬於外看費用
-const REPORT_CAREGIVER_ITEMS = [
-    "外看薪水", "外看餐費", "就業安定費", "外看保險費", "外看仲介費", "外看請假費用"
-];
-
-// 交通費是固定大類，包含各種和行有關的
-const REPORT_TRANSPORT_ITEMS = [
-    "櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅"
-];
+const REPORT_ITEMS = REPORT_SECTIONS.flatMap(sec => sec.items);
 
 // 重要項目以外的支出，依明細關鍵字歸納成下列組合（順序即顯示順序）
 const REPORT_GROUPS = [
@@ -3822,7 +3815,9 @@ const REPORT_SYNONYMS = {
     "就醫交通": "輪椅計程車",
     "就醫交通費": "輪椅計程車",
     "交通費": "輪椅計程車",
-    "剪頭髮": "剪髮",
+    "剪頭髮": "母親照顧（其他）",
+    "剪髮": "母親照顧（其他）",
+    "墊款少付費用": "未分類與帳務調整",
     "藥品": "母親照顧（就醫與藥）",
     "輪椅維修": "輪椅",
     "輪椅配件": "輪椅",
@@ -3838,7 +3833,7 @@ const REPORT_SYNONYMS = {
     "修輪椅": "輪椅",
     "輪椅鈕扣": "輪椅",
     "輪椅爬梯機輔助板": "輪椅",
-    "床扶手": "床扶手",
+    "床扶手": "母親照顧（其他）",
     "薪水溢": "外看薪水"
 };
 
@@ -3918,7 +3913,7 @@ async function loadReportData() {
             .like('month', `${reportState.currentYear}%`)
             .order('month', { ascending: true }));
 
-        const allLabels = [...REPORT_ITEMS, ...REPORT_CAREGIVER_ITEMS, ...REPORT_TRANSPORT_ITEMS, ...REPORT_GROUP_ORDER];
+        const allLabels = [...REPORT_ITEMS, ...REPORT_GROUP_ORDER];
         const dataStructure = {};
         allLabels.forEach(label => {
             dataStructure[label] = Array(12).fill(0);
@@ -3997,28 +3992,22 @@ async function loadReportData() {
                 for (let i = 0; i < 12; i++) dataStructure[label][i] += dataStructure[l][i];
             });
         };
-        const visibleGroups = [...REPORT_GROUP_ORDER, ...dynamicLabels].filter(label => rowTotalOf(label) !== 0);
-        addSubtotal('重要支出小計', REPORT_ITEMS);
-        addSubtotal('外看費用小計', REPORT_CAREGIVER_ITEMS);
-        addSubtotal('交通費小計', REPORT_TRANSPORT_ITEMS);
-        addSubtotal('其他歸納小計', visibleGroups);
+        const visibleGroups = [...REPORT_GROUP_ORDER, ...dynamicLabels]
+            .filter(label => !REPORT_ITEMS.includes(label) && rowTotalOf(label) !== 0);
+        REPORT_SECTIONS.forEach(sec => addSubtotal(sec.title + '小計', sec.items));
+        addSubtotal('其他小計', visibleGroups);
 
-        let html = sectionHeader('重要支出');
-        REPORT_ITEMS.forEach(item => { html += renderRow(item); });
-        html += renderRow('重要支出小計', true);
-
-        html += sectionHeader('外看費用');
-        REPORT_CAREGIVER_ITEMS.forEach(item => { html += renderRow(item, false, true); });
-        html += renderRow('外看費用小計', true);
-
-        html += sectionHeader('交通費');
-        REPORT_TRANSPORT_ITEMS.forEach(item => { html += renderRow(item, false, true); });
-        html += renderRow('交通費小計', true);
+        let html = '';
+        REPORT_SECTIONS.forEach(sec => {
+            html += sectionHeader(sec.title);
+            sec.items.forEach(item => { html += renderRow(item, false, true); });
+            if (sec.items.length > 1) html += renderRow(sec.title + '小計', true);
+        });
 
         if (visibleGroups.length > 0) {
-            html += sectionHeader('其他支出歸納');
+            html += sectionHeader('其他');
             visibleGroups.forEach(label => { html += renderRow(label, false, true); });
-            html += renderRow('其他歸納小計', true);
+            html += renderRow('其他小計', true);
         }
 
         // 月份合計：應與記帳頁每月合併總計一致
