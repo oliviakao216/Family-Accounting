@@ -2181,6 +2181,15 @@ function renderTable() {
 // 更新小計
 function updateSummary() {
     let householdInvoiceTotal = 0;
+    // 每月小計照大類算，與年度報表同一套歸類
+    const SECTION_TITLES = [...REPORT_SECTIONS.map(sec => sec.title), '其他'];
+    const sectionOfRecord = r => {
+        const cleanDetail = (r.details || '').replace(' [發票]', '').replace(' [宗親會]', '').trim();
+        const note = (r.customSummary || '').replace(' [發票]', '').replace(' [宗親會]', '');
+        const label = classifyReportRow(cleanDetail, r.category || '未分類', note);
+        const sec = REPORT_SECTIONS.find(sec => sec.items.includes(label));
+        return sec ? sec.title : '其他';
+    };
 
     // 初始化所有 USAGES 的統計結構
     const usageTotals = {};
@@ -2189,14 +2198,14 @@ function updateSummary() {
             grandTotal: 0,
             categories: {}
         };
-        CATEGORIES.forEach(c => {
+        SECTION_TITLES.forEach(c => {
             usageTotals[u].categories[c] = 0;
         });
     });
 
     // 初始化現金流小計
     const cashflowSummary = {};
-    CASHFLOW_CATEGORIES.forEach(c => { cashflowSummary[c] = 0; });
+    CASHFLOW_SECTION_TITLES.forEach(c => { cashflowSummary[c] = 0; });
 
     state.bankRecords.forEach(r => {
         const amt = parseFloat(r.amountTWD);
@@ -2211,10 +2220,11 @@ function updateSummary() {
                 // 如果 usageTotals 中沒有這個歸屬，動態補上
                 if (!usageTotals[usageType]) {
                     usageTotals[usageType] = { grandTotal: 0, categories: {} };
-                    CATEGORIES.forEach(c => { usageTotals[usageType].categories[c] = 0; });
+                    SECTION_TITLES.forEach(c => { usageTotals[usageType].categories[c] = 0; });
                 }
                 
-                usageTotals[usageType].categories[r.category] = (usageTotals[usageType].categories[r.category] || 0) + amt;
+                const secTitle = sectionOfRecord(r);
+                usageTotals[usageType].categories[secTitle] = (usageTotals[usageType].categories[secTitle] || 0) + amt;
                 usageTotals[usageType].grandTotal += amt;
                 
                 // 宗親會發票特殊累計 (不限歸屬)
@@ -2226,9 +2236,9 @@ function updateSummary() {
     });
 
     const colors = {
-        "食": "var(--cat-food)", "交通": "var(--cat-transport)", 
-        "醫療": "var(--cat-medical)", "家用": "var(--cat-household)",
-        "母親照顧": "var(--cat-mother)", "未分類": "var(--cat-other)"
+        "餐食": "var(--cat-food)", "交通費": "var(--cat-transport)",
+        "母親照顧": "var(--cat-mother)", "家用": "var(--cat-household)",
+        "外看費用": "var(--cat-medical)", "稅費與地租": "gray", "其他": "var(--cat-other)"
     };
 
     // 區分上方（墊款類）與下方（開支類）的 HTML
@@ -2248,7 +2258,7 @@ function updateSummary() {
         
         // 產生該項目的分類列表 HTML
         let listHtml = '';
-        CATEGORIES.forEach(cat => {
+        SECTION_TITLES.forEach(cat => {
             const catAmt = usageTotals[u].categories[cat] || 0;
             if (catAmt !== 0) {
                 listHtml += `
@@ -2337,7 +2347,7 @@ function updateSummary() {
     const combinedSummaryList = document.getElementById('combined-summary-list');
     if (combinedSummaryList) {
         combinedSummaryList.innerHTML = '';
-        CATEGORIES.forEach(cat => {
+        SECTION_TITLES.forEach(cat => {
             let combinedAmt = 0;
             for (const u in usageTotals) {
                 if (u === '私用') continue;
