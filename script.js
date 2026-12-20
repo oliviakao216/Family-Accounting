@@ -2553,8 +2553,8 @@ const EXPENSE_TAG_GROUPS = [
         ]
     },
     {
-        group: "交通與輔具",
-        items: ["櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅維修", "輪椅配件", "輪椅爬梯機輔助板", "床扶手"]
+        group: "交通費",
+        items: ["櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅", "輪椅維修", "輪椅配件", "輪椅爬梯機輔助板", "床扶手"]
     },
     {
         group: "外籍看護",
@@ -3770,10 +3770,15 @@ function updateReportYearLabel() {
 
 // 年度報表重要支出項目（保留原有 18 項與順序，這些都是重要支出，逐項呈現）
 const REPORT_ITEMS = [
-    "水費", "電費", "電話費", "司機揹負", "房屋稅",
+    "水費", "電費", "電話費", "房屋稅",
     "地價稅", "國有財產局地租", "外看薪水", "外看餐費", "勞保費",
-    "健保費", "餐食", "櫟安交通費", "爬梯機", "救護車", "鼻胃管插管",
-    "墊款少付費用", "就業安定費", "輪椅計程車", "輪椅"
+    "健保費", "餐食", "鼻胃管插管",
+    "墊款少付費用", "就業安定費"
+];
+
+// 交通費是固定大類，包含各種和行有關的
+const REPORT_TRANSPORT_ITEMS = [
+    "櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅"
 ];
 
 // 重要項目以外的支出，依明細關鍵字歸納成下列組合（順序即顯示順序）
@@ -3814,6 +3819,8 @@ const REPORT_SYNONYMS = {
     "交通費": "輪椅計程車",
     "剪頭髮": "剪髮",
     "藥品": "母親照顧（就醫與藥）",
+    "輪椅維修": "輪椅",
+    "輪椅配件": "輪椅",
     "一週藥": "母親照顧（就醫與藥）",
     "藥": "母親照顧（就醫與藥）",
     "樂可樂舒": "母親照顧（就醫與藥）",
@@ -3906,7 +3913,7 @@ async function loadReportData() {
             .like('month', `${reportState.currentYear}%`)
             .order('month', { ascending: true }));
 
-        const allLabels = [...REPORT_ITEMS, ...REPORT_GROUP_ORDER];
+        const allLabels = [...REPORT_ITEMS, ...REPORT_TRANSPORT_ITEMS, ...REPORT_GROUP_ORDER];
         const dataStructure = {};
         allLabels.forEach(label => {
             dataStructure[label] = Array(12).fill(0);
@@ -3987,11 +3994,16 @@ async function loadReportData() {
         };
         const visibleGroups = [...REPORT_GROUP_ORDER, ...dynamicLabels].filter(label => rowTotalOf(label) !== 0);
         addSubtotal('重要支出小計', REPORT_ITEMS);
+        addSubtotal('交通費小計', REPORT_TRANSPORT_ITEMS);
         addSubtotal('其他歸納小計', visibleGroups);
 
         let html = sectionHeader('重要支出');
         REPORT_ITEMS.forEach(item => { html += renderRow(item); });
         html += renderRow('重要支出小計', true);
+
+        html += sectionHeader('交通費');
+        REPORT_TRANSPORT_ITEMS.forEach(item => { html += renderRow(item, false, true); });
+        html += renderRow('交通費小計', true);
 
         if (visibleGroups.length > 0) {
             html += sectionHeader('其他支出歸納');
