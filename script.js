@@ -4019,7 +4019,7 @@ async function loadReportData() {
             const firstItem = parseDetailItems(cleanDetail)[0] || cleanDetail;
             const genericItems = ['藥品', '家用品', '餐食', '照護用品', '手套', '輪椅', '營養補給', '母親照顧', '居家與生活用品'];
             const knownItems = ['補體康', '完膳', '雞精', '牛奶', '益生菌', '分離大豆蛋白', '尿布', '濕紙巾', '棉棒', '潔牙棒', '看護墊', '隔尿墊', '人工皮', '手套', '鼻胃管', '抗生素', '眼藥', '耳藥', '鼻噴劑', '麻醉藥', '樂可樂舒', '輸血'];
-            const foundKnown = /和平醫院|西園醫院|耕莘醫院|耳鼻喉科診所|眼科診所|和平院區|聯合醫院|就醫/.test(cleanDetail + noteText) ? '和平醫院' : /潔牙[刷棒]/.test(cleanDetail + noteText) ? '潔牙棒' : knownItems.find(k => (cleanDetail + noteText).includes(k));
+            const foundKnown = /[羅躍]獅.*藥局|藥局.*[羅躍]獅/.test(cleanDetail + noteText) ? '躍獅藥局' : /和平醫院|西園醫院|耕莘醫院|耳鼻喉科診所|眼科診所|和平院區|聯合醫院|就醫/.test(cleanDetail + noteText) ? '和平醫院' : /潔牙[刷棒]/.test(cleanDetail + noteText) ? '潔牙棒' : knownItems.find(k => (cleanDetail + noteText).includes(k));
             let detailKey;
             if (foundKnown) {
                 detailKey = foundKnown;
