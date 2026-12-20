@@ -4119,32 +4119,7 @@ async function loadReportData() {
     }
 }
 
-document.getElementById('export-pdf-btn')?.addEventListener('click', () => {
-    // PDF 給法官看：字要大。把 12 個月拆成上／下半年兩張表上下排，每張滿版寬、字體放大
-    const src = document.getElementById('report-table');
-    let printArea = document.getElementById('report-print-area');
-    if (printArea) printArea.remove();
-    printArea = document.createElement('div');
-    printArea.id = 'report-print-area';
-    const year = document.getElementById('report-year-label')?.textContent.trim() || '';
-    [[1, 6, '上半年（1–6 月）'], [7, 12, '下半年（7–12 月）']].forEach(([from, to, title]) => {
-        const h = document.createElement('h2');
-        h.textContent = `年度分類統計報表 ${year} ${title}`;
-        printArea.appendChild(h);
-        const clone = src.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.querySelectorAll('tr').forEach(tr => {
-            [...tr.children].forEach((cell, idx) => {
-                // 欄位：0 分類，1-12 月份，13 小計，14 佔全年
-                const keep = idx === 0 || (idx >= from && idx <= to) || idx >= 13;
-                if (!keep) cell.remove();
-            });
-        });
-        printArea.appendChild(clone);
-    });
-    document.getElementById('report-view').appendChild(printArea);
-    window.print();
-});
+document.getElementById('export-pdf-btn')?.addEventListener('click', () => window.print());
 
 // 啟動應用程式
 window.addEventListener('DOMContentLoaded', init);
