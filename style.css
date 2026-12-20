@@ -1189,8 +1189,8 @@ body {
 
 #report-table th,
 #report-table td {
-    padding: 0.45rem 0.35rem;
-    font-size: 0.85rem;
+    padding: 0.55rem 0.4rem;
+    font-size: 1rem;
     white-space: nowrap;
     text-align: center;
     vertical-align: middle;
