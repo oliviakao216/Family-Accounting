@@ -2205,7 +2205,7 @@ function updateSummary() {
 
     // 初始化現金流小計
     const cashflowSummary = {};
-    CASHFLOW_SECTION_TITLES.forEach(c => { cashflowSummary[c] = 0; });
+    CASHFLOW_CATEGORIES.forEach(c => { cashflowSummary[c] = 0; });
 
     state.bankRecords.forEach(r => {
         const amt = parseFloat(r.amountTWD);
