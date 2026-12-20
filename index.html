@@ -7,7 +7,7 @@
     <!-- 防止被網路搜尋引擎索引，保護個人資料隱私 -->
     <meta name="robots" content="noindex, nofollow">
     <title>家庭帳務系統 (雲端版)</title>
-    <link rel="stylesheet" href="style.css?v=202612210027">
+    <link rel="stylesheet" href="style.css?v=202612210029">
     <!-- 引入 Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -287,7 +287,7 @@
 
         <!-- 畫面最下方頁尾 -->
         <footer style="text-align: center; padding: 1.5rem 0 0.5rem 0; color: #a0aec0; font-size: 0.75rem;">
-            系統更新時間：2026-12-21 00:27
+            系統更新時間：2026-12-21 00:29
         </footer>
     </div>
 
@@ -302,15 +302,6 @@
             <div class="modal-body" id="conflict-options">
                 <!-- 選項由 JS 產生 -->
             </div>
-            <!-- 9. 備註 (表單最後，原本的細項名稱寫這裡) -->
-            <div class="form-group-card">
-                <label style="font-weight: bold; font-size: 0.9rem;">備註</label>
-                <input type="text" id="manual-note" class="summary-input"
-                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"
-                    placeholder="原本的細項名稱寫這裡，如抗生素、櫃子、便當">
-                <div id="manual-note-history" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;"></div>
-            </div>
-
             <div class="modal-footer">
                 <button id="skip-conflict-btn" class="secondary-btn">略過此筆</button>
             </div>
@@ -395,6 +386,15 @@
                 <div id="quick-tags" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
                     <!-- Tags will be rendered by JS -->
                 </div>
+            </div>
+
+            <!-- 9. 備註 (表單最後，原本的細項名稱寫這裡) -->
+            <div class="form-group-card">
+                <label style="font-weight: bold; font-size: 0.9rem;">備註</label>
+                <input type="text" id="manual-note" class="summary-input"
+                    style="width: 100%; border: none; border-bottom: 1px solid #dadce0; padding: 0.5rem 0;"
+                    placeholder="原本的細項名稱寫這裡，如抗生素、櫃子、便當">
+                <div id="manual-note-history" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;"></div>
             </div>
 
             <div class="modal-footer"
@@ -645,7 +645,7 @@
         </main>
     </div>
 
-    <script src="script.js?v=202612210027"></script>
+    <script src="script.js?v=202612210029"></script>
 </body>
 
 </html>
