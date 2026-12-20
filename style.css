@@ -1530,6 +1530,12 @@ body {
     #report-view { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
     #back-to-main-btn, #prev-year-btn, #next-year-btn, #export-pdf-btn { display: none !important; }
     #report-table { width: 100% !important; }
-    #report-table th, #report-table td { padding: 0.35rem 0.25rem; font-size: 10.5pt; }
+    #report-table { display: none !important; }
+    #report-print-area table { width: 100%; border-collapse: collapse; page-break-after: always; }
+    #report-print-area h2 { font-size: 18pt; margin: 0 0 6mm 0; }
+    #report-print-area th, #report-print-area td { padding: 0.45rem 0.35rem; font-size: 14pt; white-space: nowrap; border-bottom: 1px solid #cbd5e0; }
     #report-view h1 { font-size: 16pt !important; }
 }
+
+#report-print-area { display: none; }
+@media print { #report-print-area { display: block; } }
