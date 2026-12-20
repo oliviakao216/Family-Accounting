@@ -2555,7 +2555,7 @@ const EXPENSE_TAG_GROUPS = [
     {
         group: "母親照顧",
         items: [
-            "就醫", "藥品", "輸血",
+            "就醫", "和平醫院", "西園醫院", "耳鼻喉科診所", "眼科診所", "藥品", "輸血",
             "雞精", "牛奶", "完膳", "補體康", "健保費", "勞保費", "鼻胃管",
             "照護用品", "尿布", "隔尿墊", "濕紙巾", "棉棒",
             "潔牙棒", "漱口水", "假牙清潔錠", "人工皮", "保護噴劑", "藥膏", "乳液", "手套",
@@ -3875,6 +3875,11 @@ const REPORT_SYNONYMS = {
     "剪頭髮": "母親照顧（其他）",
     "剪髮": "母親照顧（其他）",
     "墊款少付費用": "未分類與帳務調整",
+    "就醫": "母親照顧（就醫與藥）",
+    "和平醫院": "母親照顧（就醫與藥）",
+    "西園醫院": "母親照顧（就醫與藥）",
+    "耳鼻喉科診所": "母親照顧（就醫與藥）",
+    "眼科診所": "母親照顧（就醫與藥）",
     "藥品": "母親照顧（就醫與藥）",
     "輪椅維修": "輪椅",
     "輪椅配件": "輪椅",
@@ -4004,7 +4009,7 @@ async function loadReportData() {
             const firstItem = parseDetailItems(cleanDetail)[0] || cleanDetail;
             const genericItems = ['藥品', '家用品', '餐食', '照護用品', '手套', '輪椅', '營養補給', '母親照顧', '居家與生活用品'];
             const knownItems = ['補體康', '完膳', '雞精', '牛奶', '益生菌', '分離大豆蛋白', '尿布', '濕紙巾', '棉棒', '潔牙棒', '看護墊', '隔尿墊', '人工皮', '手套', '鼻胃管', '抗生素', '眼藥', '耳藥', '鼻噴劑', '麻醉藥', '樂可樂舒', '輸血'];
-            const foundKnown = /潔牙[刷棒]/.test(cleanDetail + noteText) ? '潔牙棒' : knownItems.find(k => (cleanDetail + noteText).includes(k));
+            const foundKnown = /和平醫院|西園醫院|耳鼻喉科診所|眼科診所|和平院區/.test(cleanDetail + noteText) ? '和平醫院' : /潔牙[刷棒]/.test(cleanDetail + noteText) ? '潔牙棒' : knownItems.find(k => (cleanDetail + noteText).includes(k));
             let detailKey;
             if (foundKnown) {
                 detailKey = foundKnown;
