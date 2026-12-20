@@ -3812,7 +3812,21 @@ const REPORT_SYNONYMS = {
     "就醫交通": "輪椅計程車",
     "就醫交通費": "輪椅計程車",
     "交通費": "輪椅計程車",
-    "剪頭髮": "剪髮"
+    "剪頭髮": "剪髮",
+    "一週藥": "藥品",
+    "藥": "藥品",
+    "樂可樂舒": "藥品",
+    "114年綜所稅款": "綜合所得稅",
+    "第四台": "居家與生活用品",
+    "外看保險費": "外看保險費",
+    "外看仲介費": "外看仲介費",
+    "外看請假費用": "外看請假費用",
+    "輪椅換手把": "輪椅維修",
+    "修輪椅": "輪椅維修",
+    "輪椅鈕扣": "輪椅配件",
+    "輪椅爬梯機輔助板": "輪椅爬梯機輔助板",
+    "床扶手": "床扶手",
+    "薪水溢": "外看薪水"
 };
 
 function classifyReportToken(cleanDetail, category) {
@@ -3826,6 +3840,8 @@ function classifyReportToken(cleanDetail, category) {
     for (const item of REPORT_ITEMS) {
         if (cleanDetail === item || cleanDetail.startsWith(item)) return item;
     }
+    // 外送餐點就是餐食（當初分類未分類的也歸進來）
+    if (/優步|foodpanda|熊貓|^F\s?P|定食|便當|麵線|早午餐|餐盒|排骨酥|麵包坊/.test(cleanDetail)) return '餐食';
     // 「餐食」維持原定義：其餘分類為「食」的全部計入
     if (category === '食') return '餐食';
     // 其餘依關鍵字歸納組合
@@ -3844,26 +3860,13 @@ const REPORT_NOTE_PATTERNS = [
 ];
 
 function classifyReportRow(cleanDetail, category, note) {
-    // 混著收、沒有明細可拆：細項複選（以頓號分隔）或「A及B」寫法，
-    // 整筆進「A＋B（未拆）」一列，只算一次，不假裝知道各佔多少。
+    // 兩個以上分類時，以 olivia 第一個選的細項歸類，整筆只算一次。
     const tokens = cleanDetail.split(/[、,]/).map(t => t.trim()).filter(Boolean);
-    const expanded = [];
-    tokens.forEach(t => {
-        const parts = t.split('及').map(p => p.trim()).filter(Boolean);
-        if (parts.length > 1 && parts.every(p => classifyReportToken(p, category) !== (REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整'))) {
-            expanded.push(...parts);
-        } else {
-            expanded.push(t);
-        }
-    });
-    let labels = [...new Set(expanded.map(t => classifyReportToken(t, category)))];
-    // 其中一項看不出來、只剩分類兜底時，整筆歸有明確細項的那一列，不另外拆列
-    const fallbackLabel = REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
-    if (labels.length > 1 && labels.includes(fallbackLabel)) {
-        labels = labels.filter(l => l !== fallbackLabel);
-    }
-    if (labels.length > 1) return labels.join('＋') + '（未拆）';
-    const label = labels[0] || classifyReportToken(cleanDetail, category);
+    let first = tokens[0] || cleanDetail;
+    // 「A及B」混著收的寫法，同樣以第一個為準（如櫟安交通費及輸血 → 櫟安交通費）
+    const parts = first.split('及').map(p => p.trim()).filter(Boolean);
+    if (parts.length > 1) first = parts[0];
+    const label = classifyReportToken(first, category);
     // 明細看不出來、只剩分類兜底時，再看備註品項
     const fallback = REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
     if (label === fallback && note) {
