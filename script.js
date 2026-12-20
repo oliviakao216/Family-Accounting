@@ -4128,6 +4128,10 @@ async function loadReportData() {
         html += totalRowHtml;
 
         tableBody.innerHTML = html;
+        window.__reportSectionData = {};
+        REPORT_SECTIONS.forEach(sec => { window.__reportSectionData[sec.title] = dataStructure[sec.title + '小計']; });
+        if (visibleGroups.length > 0) window.__reportSectionData['其他'] = dataStructure['其他小計'];
+        renderReportChart();
 
     } catch (err) {
         console.error("載入報表失敗:", err);
@@ -4136,6 +4140,43 @@ async function loadReportData() {
 }
 
 document.getElementById('export-pdf-btn')?.addEventListener('click', () => window.print());
+
+function renderReportChart() {
+    const canvas = document.getElementById('report-chart');
+    const legend = document.getElementById('report-chart-legend');
+    const monthSel = document.getElementById('report-chart-month');
+    if (!canvas || !window.__reportSectionData) return;
+    if (monthSel.options.length === 1) {
+        for (let m = 1; m <= 12; m++) {
+            const opt = document.createElement('option');
+            opt.value = m - 1; opt.textContent = m + ' 月';
+            monthSel.appendChild(opt);
+        }
+        monthSel.addEventListener('change', renderReportChart);
+    }
+    const colors = ['#673ab7', '#2b6cb0', '#2f855a', '#b7791f', '#c53030', '#6b46c1', '#718096', '#dd6b20'];
+    const entries = Object.entries(window.__reportSectionData).map(([title, months]) => ({
+        title,
+        value: monthSel.value === 'year' ? months.reduce((a, b) => a + b, 0) : months[parseInt(monthSel.value, 10)]
+    })).filter(e => e.value > 0);
+    const total = entries.reduce((a, e) => a + e.value, 0);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let angle = -Math.PI / 2;
+    entries.forEach((e, i) => {
+        const slice = total ? (e.value / total) * Math.PI * 2 : 0;
+        ctx.beginPath();
+        ctx.moveTo(180, 180);
+        ctx.arc(180, 180, 170, angle, angle + slice);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        angle += slice;
+    });
+    legend.innerHTML = entries.map((e, i) =>
+        `<div style="margin: 0.35rem 0;"><span style="display:inline-block;width:14px;height:14px;background:${colors[i % colors.length]};margin-right:0.5rem;"></span>${e.title}：${e.value.toLocaleString()}（${total ? (e.value / total * 100).toFixed(1) : 0}%）</div>`
+    ).join('') + `<div style="margin-top:0.6rem;font-weight:bold;">合計：${total.toLocaleString()}</div>`;
+}
 
 // 啟動應用程式
 window.addEventListener('DOMContentLoaded', init);

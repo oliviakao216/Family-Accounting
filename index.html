@@ -7,7 +7,7 @@
     <!-- 防止被網路搜尋引擎索引，保護個人資料隱私 -->
     <meta name="robots" content="noindex, nofollow">
     <title>家庭帳務系統 (雲端版)</title>
-    <link rel="stylesheet" href="style.css?v=202612210124">
+    <link rel="stylesheet" href="style.css?v=202612210128">
     <!-- 引入 Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -287,7 +287,7 @@
 
         <!-- 畫面最下方頁尾 -->
         <footer style="text-align: center; padding: 1.5rem 0 0.5rem 0; color: #a0aec0; font-size: 0.75rem;">
-            系統更新時間：2026-12-21 01:24
+            系統更新時間：2026-12-21 01:28
         </footer>
     </div>
 
@@ -638,10 +638,20 @@
                     </tbody>
                 </table>
             </div>
+            <div style="margin-top: 1.5rem;">
+                <label style="font-weight: bold;">大類佔比圓餅圖</label>
+                <select id="report-chart-month" class="cat-select" style="margin-left: 0.5rem;">
+                    <option value="year">全年</option>
+                </select>
+                <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 1rem;">
+                    <canvas id="report-chart" width="360" height="360"></canvas>
+                    <div id="report-chart-legend"></div>
+                </div>
+            </div>
         </main>
     </div>
 
-    <script src="script.js?v=202612210124"></script>
+    <script src="script.js?v=202612210128"></script>
 </body>
 
 </html>
