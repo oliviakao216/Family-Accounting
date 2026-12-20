@@ -4000,7 +4000,21 @@ async function loadReportData() {
             if (!dataStructure[label]) dataStructure[label] = Array(12).fill(0);
             dataStructure[label][monthIdx] += amt;
             const noteText = (r.custom_summary || '').replace(' [發票]', '').replace(' [宗親會]', '').trim();
-            const detailKey = noteText ? `${cleanDetail}（${noteText}）` : cleanDetail;
+            // 展開細項統整：補體康掛蝦皮買還是補體康；藥品（抗生素）與抗生素同一項
+            const firstItem = parseDetailItems(cleanDetail)[0] || cleanDetail;
+            const genericItems = ['藥品', '家用品', '餐食', '照護用品', '手套', '輪椅', '營養補給', '母親照顧', '居家與生活用品'];
+            const knownItems = ['補體康', '完膳', '雞精', '牛奶', '益生菌', '分離大豆蛋白', '尿布', '濕紙巾', '棉棒', '潔牙刷', '看護墊', '隔尿墊', '人工皮', '手套', '鼻胃管', '抗生素', '眼藥', '耳藥', '鼻噴劑', '麻醉藥', '樂可樂舒', '輸血'];
+            const foundKnown = knownItems.find(k => (cleanDetail + noteText).includes(k));
+            let detailKey;
+            if (foundKnown && (genericItems.includes(firstItem) || /蝦皮|momo|樂購|全聯|家樂福|寶雅|杏一|酷澎|PChome/i.test(cleanDetail) || noteText.includes(foundKnown))) {
+                detailKey = foundKnown;
+            } else if (noteText && genericItems.includes(firstItem)) {
+                detailKey = noteText;
+            } else if (noteText && /蝦皮|momo|樂購|全聯|家樂福|寶雅|杏一|酷澎|PChome/i.test(cleanDetail)) {
+                detailKey = noteText;
+            } else {
+                detailKey = noteText ? `${cleanDetail}（${noteText}）` : cleanDetail;
+            }
             if (!detailAgg[label]) detailAgg[label] = {};
             if (!detailAgg[label][detailKey]) detailAgg[label][detailKey] = { months: Array(12).fill(0), count: 0 };
             detailAgg[label][detailKey].months[monthIdx] += amt;
