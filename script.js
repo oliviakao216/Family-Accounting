@@ -3952,6 +3952,10 @@ function classifyReportRow(cleanDetail, category, note) {
             if (group.pattern.test(note)) return group.label;
         }
     }
+    // 其他裡的項目（美廉社等）全部歸家用；作帳用的調整項目保留在未分類與帳務調整
+    if (label === '未分類與帳務調整' && !/報支|墊款|調整|少付|少給|沖銷|找補|溢付|溢款/.test(first)) {
+        return '居家與生活用品';
+    }
     return label;
 }
 
