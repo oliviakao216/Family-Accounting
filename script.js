@@ -3,6 +3,20 @@ const supabaseUrl = 'https://vawvpyzphddhqfpxuupa.supabase.co';
 const supabaseKey = 'sb_publishable_JuBZihBwRx9VOnsqcHOBBw_tI1-ld8T';
 const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
+// Supabase 單次查詢最多回傳 1000 筆，超過會被截斷（年度報表曾因此少算）。
+// 所有「讀全部資料」的查詢都用這個分頁抓完，makeQuery 每次回傳新的 query builder。
+async function fetchAllRows(makeQuery) {
+    const rows = [];
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await makeQuery().range(from, from + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+    }
+    return rows;
+}
+
 // HTML 字串轉義輔助函式，防止 XSS 並確保列印與介面渲染安全
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -495,12 +509,11 @@ const monthDataCache = {};
 // 異步從雲端載入其他已存在交易的月份，並合併到選單中
 async function initMonthSelector() {
     try {
-        // 從 Supabase 取得所有交易的月份
-        const { data, error } = await supabaseClient
+        // 從 Supabase 取得所有交易的月份（分頁抓完，避免超過 1000 筆被截斷）
+        const data = await fetchAllRows(() => supabaseClient
             .from('transactions')
-            .select('month');
-            
-        if (error) throw error;
+            .select('month')
+            .order('month', { ascending: true }));
         
         if (data && data.length > 0) {
             // 讀取當前已經渲染的選項
@@ -1397,12 +1410,10 @@ async function loadData(forceReload = false) {
         }
         
         try {
-            const { data, error } = await supabaseClient
+            const data = await fetchAllRows(() => supabaseClient
                 .from('transactions')
                 .select('*')
-                .order('date', { ascending: false });
-
-            if (error) throw error;
+                .order('date', { ascending: false }));
             allTransactions = data || [];
             isAllDataLoaded = true;
         } catch (error) {
@@ -2502,12 +2513,11 @@ async function updateYearInvoiceTotal(forceRefresh = false) {
     }
     
     try {
-        const { data, error } = await supabaseClient
+        const data = await fetchAllRows(() => supabaseClient
             .from('transactions')
             .select('amount_twd, custom_summary')
-            .like('month', `${year}%`);
-            
-        if (error) throw error;
+            .like('month', `${year}%`)
+            .order('month', { ascending: true }));
         
         let yearInvoiceTotal = 0;
         if (data) {
@@ -3825,12 +3835,11 @@ async function loadReportData() {
     tableBody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding: 3rem;">⏳ 正在從雲端載入 ${reportState.currentYear} 年度家庭開支數據...</td></tr>`;
 
     try {
-        const { data, error } = await supabaseClient
+        const data = await fetchAllRows(() => supabaseClient
             .from('transactions')
             .select('id, amount_twd, month, details, category, usage_type')
-            .like('month', `${reportState.currentYear}%`);
-
-        if (error) throw error;
+            .like('month', `${reportState.currentYear}%`)
+            .order('month', { ascending: true }));
 
         const allLabels = [...REPORT_ITEMS, ...REPORT_GROUP_ORDER];
         const dataStructure = {};
