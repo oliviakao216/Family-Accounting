@@ -4052,7 +4052,7 @@ async function loadReportData() {
             const monthlyTotals = dataStructure[label];
             const rowTotal = rowTotalOf(label);
             const groupId = 'report-detail-' + label.replace(/[^\w\u4e00-\u9fff]/g, '');
-            let rowHtml = `<tr class="${sectionClass} report-item-row"${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
+            let rowHtml = `<tr class="${sectionClass} report-item-row" style="display: none;"${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
                 <td style="text-align: left; padding-left: 1.5rem; font-weight: bold; color: var(--text-primary); border-top: 1px solid #cbd5e0;">${expandable ? '<span class="report-expand-arrow">▸</span> ' : ''}${label}</td>`;
             for (let i = 0; i < 12; i++) {
                 rowHtml += `<td class="text-right" style="${cellStyle(monthlyTotals[i])}">${fmt(monthlyTotals[i])}</td>`;
@@ -4079,7 +4079,7 @@ async function loadReportData() {
             const subtotalLabel = title + '小計';
             const months = dataStructure[subtotalLabel] || Array(12).fill(0);
             const total = months.reduce((a, b) => a + b, 0);
-            let row = `<tr onclick="toggleReportDetail('${sectionClass}', this)" style="cursor: pointer;" title="點一下收合／展開大類"><td style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;"><span class="report-expand-arrow">▾</span> ${title}</td>`;
+            let row = `<tr onclick="toggleReportDetail('${sectionClass}', this)" style="cursor: pointer;" title="點一下收合／展開大類"><td style="text-align: left; padding: 0.6rem 1.5rem; font-weight: bold; background: #ebf8ff; color: #2b6cb0; border-top: 2px solid #90cdf4;"><span class="report-expand-arrow">▸</span> ${title}</td>`;
             for (let i = 0; i < 12; i++) {
                 row += `<td class="text-right" style="font-weight: bold; background: #ebf8ff; color: #2b6cb0; ${cellStyle(months[i])}">${fmt(months[i])}</td>`;
             }
