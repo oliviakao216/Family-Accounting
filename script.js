@@ -3938,6 +3938,11 @@ function classifyReportRow(cleanDetail, category, note) {
     // 「A及B」混著收的寫法，同樣以第一個為準（如櫟安交通費及輸血 → 櫟安交通費）
     const parts = first.split('及').map(p => p.trim()).filter(Boolean);
     if (parts.length > 1) first = parts[0];
+    // 明細是藥局名：原則上不是藥就是照護用品；備註看得出是藥才歸就醫與藥，舊資料先歸照護用品
+    if (/藥局|杏一/.test(first)) {
+        if (note && /洛飛克|抗生素|眼藥|耳藥|鼻噴|麻醉|樂可樂舒/.test(note)) return '母親照顧（就醫與藥）';
+        return '照護用品';
+    }
     const label = classifyReportToken(first, category);
     // 明細看不出來、只剩分類兜底時，再看備註品項
     const fallback = REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
