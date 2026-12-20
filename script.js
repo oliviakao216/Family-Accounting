@@ -2545,11 +2545,11 @@ const EXPENSE_TAG_GROUPS = [
         items: ["麵包", "吐司", "餐費", "便當", "蔬菜", "雞蛋", "湯底", "花生醬", "雞精", "牛奶", "完膳", "補體康"]
     },
     {
-        group: "醫療與照護",
+        group: "母親照顧",
         items: [
-            "醫藥費", "藥品", "抗生素", "麻醉藥", "眼藥", "耳藥", "鼻噴劑", "樂可樂舒", "鼻胃管", "鼻胃管更換", "餵食空針",
-            "空膠囊", "生理食鹽水", "棉棒", "尿布", "隔尿墊", "濕紙巾", "潔牙刷", "漱口水", "假牙清潔錠", "人工皮", "保護噴劑",
-            "藥膏", "乳液", "約束手套", "防拔手套加強套", "就醫", "輸血"
+            "就醫", "藥品", "醫藥費", "抗生素", "麻醉藥", "眼藥", "耳藥", "鼻噴劑", "樂可樂舒", "輸血",
+            "鼻胃管", "鼻胃管更換", "餵食空針", "空膠囊", "生理食鹽水", "棉棒", "尿布", "隔尿墊", "濕紙巾",
+            "潔牙刷", "漱口水", "假牙清潔錠", "人工皮", "保護噴劑", "藥膏", "乳液", "約束手套", "防拔手套加強套"
         ]
     },
     {
@@ -3779,7 +3779,7 @@ const REPORT_ITEMS = [
 // 重要項目以外的支出，依明細關鍵字歸納成下列組合（順序即顯示順序）
 const REPORT_GROUPS = [
     { label: "營養補給", pattern: /補體康|完膳|雞精|牛奶|營養/ },
-    { label: "就醫與醫藥（其他）", pattern: /醫院|就醫|醫藥|藥局|杏一|醫療用品|抗生素|麻醉|眼藥|耳藥|鼻噴|輸血|診所/ },
+    { label: "母親照顧（就醫與藥）", pattern: /醫院|就醫|醫藥|藥局|杏一|醫療用品|抗生素|麻醉|眼藥|耳藥|鼻噴|輸血|診所/ },
     { label: "照護用品", pattern: /尿布|棉棒|潔牙|濕紙巾|隔尿|空針|針筒|手套|人工皮|保護噴|生理食鹽水|空膠囊|漱口水|假牙|乳液|防拔|約束|鼻胃管|藥膏/ },
     { label: "居家與生活用品", pattern: /家用品|生活用品|家樂福|全聯|寶雅|櫃子|層板|枕頭|垃圾袋|電池|剪髮|清老鼠|清鼠|防滑|止滑|長褲|鋸子|溫泉粉/ },
     { label: "外看其他費用", pattern: /外看/ },
@@ -3790,14 +3790,14 @@ const REPORT_GROUPS = [
 // 明細關鍵字看不出來時，依記帳分類歸納，確保每一筆都有歸屬、不漏計
 const REPORT_CATEGORY_FALLBACK = {
     "母親照顧": "母親照顧（其他）",
-    "醫療": "就醫與醫藥（其他）",
+    "醫療": "母親照顧（就醫與藥）",
     "家用": "居家與生活用品",
     "交通": "交通與輔具（其他）"
 };
 
 // 其他歸納列的顯示順序（當年度為 0 的列不顯示）
 const REPORT_GROUP_ORDER = [
-    "營養補給", "母親照顧（其他）", "就醫與醫藥（其他）", "照護用品",
+    "營養補給", "母親照顧（其他）", "母親照顧（就醫與藥）", "照護用品",
     "居家與生活用品", "外看其他費用", "交通與輔具（其他）",
     "稅費與公共支出（其他）", "未分類與帳務調整"
 ];
@@ -3856,7 +3856,7 @@ function classifyReportToken(cleanDetail, category) {
 const REPORT_NOTE_PATTERNS = [
     { label: "營養補給", pattern: /補體康|完膳|雞精|牛奶|益生菌|分離大豆蛋白|營養/ },
     { label: "照護用品", pattern: /尿布|濕紙巾|棉棒|潔牙|屁屁膏|人工皮|看護墊|隔尿|手套|紗布|針筒|漱口水|潤膚乳|貼布|嬰兒擦拭布|保潔墊|輪椅座墊|鼻貼/ },
-    { label: "就醫與醫藥（其他）", pattern: /鼻胃管|洛飛克|藥/ }
+    { label: "母親照顧（就醫與藥）", pattern: /鼻胃管|洛飛克|藥/ }
 ];
 
 function classifyReportRow(cleanDetail, category, note) {
@@ -3875,6 +3875,18 @@ function classifyReportRow(cleanDetail, category, note) {
         }
     }
     return label;
+}
+
+// 年度報表其他歸納列展開／收合明細
+function toggleReportDetail(groupId, rowEl) {
+    const rows = document.querySelectorAll('.' + groupId);
+    let nowHidden = null;
+    rows.forEach(r => {
+        r.style.display = r.style.display === 'none' ? '' : 'none';
+        nowHidden = r.style.display === 'none';
+    });
+    const arrow = rowEl.querySelector('.report-expand-arrow');
+    if (arrow) arrow.textContent = nowHidden ? '▸' : '▾';
 }
 
 // 從 Supabase 載入該年份家庭開支並產生年度報表。
@@ -3902,6 +3914,10 @@ async function loadReportData() {
         // 與每月合計相同的排除規則：現金流分類、私用、系統紀錄不計入家庭開支
         const excludedCategories = [...CASHFLOW_CATEGORIES, '前期未返還代墊款(瑗)', '系統備忘', '系統配置', '系統日誌'];
 
+        // 其他歸納列可展開：逐列收集明細（明細＋備註）彙總，點列名展開看內容
+        const detailAgg = {};
+        const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
         (data || []).forEach(r => {
             if (!r.month || r.month.length !== 6) return;
             if (String(r.id || '').startsWith('note_')) return;
@@ -3916,6 +3932,12 @@ async function loadReportData() {
             const label = classifyReportRow(cleanDetail, r.category || '未分類', (r.custom_summary || '').replace(' [發票]', '').replace(' [宗親會]', ''));
             if (!dataStructure[label]) dataStructure[label] = Array(12).fill(0);
             dataStructure[label][monthIdx] += amt;
+            const noteText = (r.custom_summary || '').replace(' [發票]', '').replace(' [宗親會]', '').trim();
+            const detailKey = noteText ? `${cleanDetail}（${noteText}）` : cleanDetail;
+            if (!detailAgg[label]) detailAgg[label] = {};
+            if (!detailAgg[label][detailKey]) detailAgg[label][detailKey] = { months: Array(12).fill(0), count: 0 };
+            detailAgg[label][detailKey].months[monthIdx] += amt;
+            detailAgg[label][detailKey].count += 1;
         });
 
         const dynamicLabels = Object.keys(dataStructure).filter(l => !allLabels.includes(l));
@@ -3925,16 +3947,30 @@ async function loadReportData() {
         const fmtShare = val => yearlyGrandTotal !== 0 ? `${(val / yearlyGrandTotal * 100).toFixed(1)}%` : '-';
         const cellStyle = val => `font-family: monospace; border-top: 1px solid #cbd5e0;${val < 0 ? ' color: #c53030;' : ''}`;
 
-        const renderRow = (label, isSubtotal = false) => {
+        const renderRow = (label, isSubtotal = false, expandable = false) => {
             const monthlyTotals = dataStructure[label];
             const rowTotal = rowTotalOf(label);
-            let rowHtml = `<tr${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}>
-                <td style="text-align: left; padding-left: 1.5rem; font-weight: bold; color: var(--text-primary); border-top: 1px solid #cbd5e0;">${label}</td>`;
+            const groupId = 'report-detail-' + label.replace(/[^\w\u4e00-\u9fff]/g, '');
+            let rowHtml = `<tr${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
+                <td style="text-align: left; padding-left: 1.5rem; font-weight: bold; color: var(--text-primary); border-top: 1px solid #cbd5e0;">${expandable ? '<span class="report-expand-arrow">▸</span> ' : ''}${label}</td>`;
             for (let i = 0; i < 12; i++) {
                 rowHtml += `<td class="text-right" style="${cellStyle(monthlyTotals[i])}">${fmt(monthlyTotals[i])}</td>`;
             }
             rowHtml += `<td class="text-right" style="font-weight: bold; background: #edf2f7; ${cellStyle(rowTotal)}">${fmt(rowTotal)}</td>`;
             rowHtml += `<td class="text-right" style="${cellStyle(rowTotal)}">${fmtShare(rowTotal)}</td></tr>`;
+            if (expandable && detailAgg[label]) {
+                const entries = Object.entries(detailAgg[label])
+                    .map(([name, v]) => ({ name, months: v.months, count: v.count, total: v.months.reduce((a, b) => a + b, 0) }))
+                    .sort((a, b) => b.total - a.total);
+                entries.forEach(e => {
+                    rowHtml += `<tr class="${groupId}" style="display: none; background: #f7fafc;">
+                        <td style="text-align: left; padding-left: 2.8rem; color: var(--text-secondary); font-size: 0.85rem; white-space: normal;">${escHtml(e.name)}${e.count > 1 ? ` ×${e.count}` : ''}</td>`;
+                    for (let i = 0; i < 12; i++) {
+                        rowHtml += `<td class="text-right" style="${cellStyle(e.months[i])}; color: var(--text-secondary);">${fmt(e.months[i])}</td>`;
+                    }
+                    rowHtml += `<td class="text-right" style="${cellStyle(e.total)}; color: var(--text-secondary);">${fmt(e.total)}</td><td></td></tr>`;
+                });
+            }
             return rowHtml;
         };
 
@@ -3958,7 +3994,7 @@ async function loadReportData() {
 
         if (visibleGroups.length > 0) {
             html += sectionHeader('其他支出歸納');
-            visibleGroups.forEach(label => { html += renderRow(label); });
+            visibleGroups.forEach(label => { html += renderRow(label, false, true); });
             html += renderRow('其他歸納小計', true);
         }
 
