@@ -3961,12 +3961,17 @@ function classifyReportRow(cleanDetail, category, note) {
 
 // 年度報表其他歸納列展開／收合明細
 function toggleReportDetail(groupId, rowEl) {
-    const rows = document.querySelectorAll('.' + groupId);
+    const isSection = groupId.startsWith('report-section-');
+    const rows = document.querySelectorAll('.' + groupId + (isSection ? '.report-item-row' : '.report-detail-row'));
     let nowHidden = null;
     rows.forEach(r => {
         r.style.display = r.style.display === 'none' ? '' : 'none';
         nowHidden = r.style.display === 'none';
     });
+    if (isSection && nowHidden) {
+        document.querySelectorAll('.' + groupId + '.report-detail-row').forEach(r => { r.style.display = 'none'; });
+        document.querySelectorAll('.' + groupId + '.report-item-row .report-expand-arrow').forEach(a => { a.textContent = '▸'; });
+    }
     const arrow = rowEl.querySelector('.report-expand-arrow');
     if (arrow) arrow.textContent = nowHidden ? '▸' : '▾';
 }
@@ -4047,7 +4052,7 @@ async function loadReportData() {
             const monthlyTotals = dataStructure[label];
             const rowTotal = rowTotalOf(label);
             const groupId = 'report-detail-' + label.replace(/[^\w\u4e00-\u9fff]/g, '');
-            let rowHtml = `<tr class="${sectionClass}"${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
+            let rowHtml = `<tr class="${sectionClass} report-item-row"${isSubtotal ? ' style="font-weight: bold; background: #edf2f7;"' : ''}${expandable ? ` onclick="toggleReportDetail('${groupId}', this)" style="cursor: pointer;" title="點一下展開明細"` : ''}>
                 <td style="text-align: left; padding-left: 1.5rem; font-weight: bold; color: var(--text-primary); border-top: 1px solid #cbd5e0;">${expandable ? '<span class="report-expand-arrow">▸</span> ' : ''}${label}</td>`;
             for (let i = 0; i < 12; i++) {
                 rowHtml += `<td class="text-right" style="${cellStyle(monthlyTotals[i])}">${fmt(monthlyTotals[i])}</td>`;
@@ -4059,7 +4064,7 @@ async function loadReportData() {
                     .map(([name, v]) => ({ name, months: v.months, count: v.count, total: v.months.reduce((a, b) => a + b, 0) }))
                     .sort((a, b) => b.total - a.total);
                 entries.forEach(e => {
-                    rowHtml += `<tr class="${groupId} ${sectionClass}" style="display: none; background: #f7fafc;">
+                    rowHtml += `<tr class="${groupId} ${sectionClass} report-detail-row" style="display: none; background: #f7fafc;">
                         <td style="text-align: left; padding-left: 2.8rem; color: var(--text-secondary); font-size: 0.85rem; white-space: normal;">${escHtml(e.name)}</td>`;
                     for (let i = 0; i < 12; i++) {
                         rowHtml += `<td class="text-right" style="${cellStyle(e.months[i])}; color: var(--text-secondary);">${fmt(e.months[i])}</td>`;
