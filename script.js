@@ -3987,7 +3987,7 @@ async function loadReportData() {
             .like('month', `${reportState.currentYear}%`)
             .order('month', { ascending: true }));
 
-        const allLabels = [...REPORT_ITEMS, ...REPORT_GROUP_ORDER];
+        const allLabels = [...new Set([...REPORT_ITEMS, ...REPORT_GROUP_ORDER])]; // 去重，避免小計重複計算
         const dataStructure = {};
         allLabels.forEach(label => {
             dataStructure[label] = Array(12).fill(0);
