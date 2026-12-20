@@ -4117,5 +4117,7 @@ async function loadReportData() {
     }
 }
 
+document.getElementById('export-pdf-btn')?.addEventListener('click', () => window.print());
+
 // 啟動應用程式
 window.addEventListener('DOMContentLoaded', init);

@@ -1189,8 +1189,9 @@ body {
 
 #report-table th,
 #report-table td {
-    padding: 0.75rem;
-    font-size: 0.95rem;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
     text-align: center;
     vertical-align: middle;
 }
@@ -1519,4 +1520,15 @@ body {
     border-color: #673ab7;
     font-weight: 700;
     box-shadow: 0 1px 3px rgba(103, 58, 183, 0.28);
+}
+
+/* 年度報表匯出 PDF：列印時只印報表，橫式一頁寬 */
+@media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body * { visibility: hidden; }
+    #report-view, #report-view * { visibility: visible; }
+    #report-view { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
+    #back-to-main-btn, #prev-year-btn, #next-year-btn, #export-pdf-btn { display: none !important; }
+    #report-table { width: 100% !important; }
+    #report-table th, #report-table td { padding: 0.25rem 0.2rem; font-size: 0.72rem; }
 }
