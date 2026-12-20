@@ -1599,3 +1599,25 @@ body {
         background: #ffffff;
     }
 }
+
+/* 表頭固定（2026-12-20）：表格區自己捲動，表頭列固定在上方不跟著滑走。
+   原本 th 已有 position: sticky，但外層只有橫向捲動時黏不住，改成雙向捲動區。 */
+.table-container {
+    max-height: calc(100dvh - 220px);
+    overflow: auto;
+}
+
+.transaction-table th {
+    top: 0;
+    z-index: 3;
+}
+
+#report-table th:first-child {
+    z-index: 4;
+}
+
+@media (max-width: 768px) {
+    .table-container {
+        max-height: calc(100dvh - 190px);
+    }
+}
