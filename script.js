@@ -70,7 +70,7 @@ if (savedUsages) {
 }
 
 // 常用消費明細與快速標籤（拿掉 UE, PF）
-let QUICK_TAGS = ["水費", "電費", "電話費", "櫟安司機揹錢", "櫟安交通費", "房屋稅", "地價稅", "國有財產局地租", "外看薪水", "外看餐費", "勞保費", "健保費", "餐食", "藥品", "生活用品", "生活費入帳", "前期應返還高錦瑗代墊款", "前期未返還代墊款"];
+let QUICK_TAGS = ["水費", "電費", "電話費", "司機揹負", "櫟安交通費", "房屋稅", "地價稅", "國有財產局地租", "外看薪水", "外看餐費", "勞保費", "健保費", "餐食", "藥品", "生活用品", "生活費入帳", "前期應返還高錦瑗代墊款", "前期未返還代墊款"];
 const savedTags = localStorage.getItem("customQuickTags");
 if (savedTags) {
     try {
@@ -2554,7 +2554,7 @@ const EXPENSE_TAG_GROUPS = [
     },
     {
         group: "交通與輔具",
-        items: ["交通費", "就醫交通費", "櫟安交通費", "櫟安司機搬運費", "輪椅維修", "輪椅配件", "輪椅爬梯機輔助板", "爬梯機", "床扶手"]
+        items: ["櫟安交通費", "司機揹負", "爬梯機", "救護車", "輪椅計程車", "輪椅維修", "輪椅配件", "輪椅爬梯機輔助板", "床扶手"]
     },
     {
         group: "外籍看護",
@@ -3770,10 +3770,10 @@ function updateReportYearLabel() {
 
 // 年度報表重要支出項目（保留原有 18 項與順序，這些都是重要支出，逐項呈現）
 const REPORT_ITEMS = [
-    "水費", "電費", "電話費", "櫟安司機揹錢", "房屋稅",
+    "水費", "電費", "電話費", "司機揹負", "房屋稅",
     "地價稅", "國有財產局地租", "外看薪水", "外看餐費", "勞保費",
-    "健保費", "餐食", "藥品", "櫟安交通費", "鼻胃管插管",
-    "墊款少付費用", "就業安定費", "就醫交通"
+    "健保費", "餐食", "藥品", "櫟安交通費", "爬梯機", "救護車", "鼻胃管插管",
+    "墊款少付費用", "就業安定費", "輪椅計程車"
 ];
 
 // 重要項目以外的支出，依明細關鍵字歸納成下列組合（順序即顯示順序）
@@ -3803,15 +3803,26 @@ const REPORT_GROUP_ORDER = [
 ];
 
 // 把一筆家庭開支歸到年度報表的其中一列（每筆只歸一列，避免重複計算）
-function classifyReportRow(cleanDetail, category) {
+// 歸類依 olivia 選的細項為準；舊寫法的同義名稱併回她定的名稱：
+// 櫟安司機揹錢／櫟安司機搬運費＝司機揹負，就醫交通／交通費＝輪椅計程車。
+const REPORT_SYNONYMS = {
+    "櫟安司機揹錢": "司機揹負",
+    "櫟安司機搬運費": "司機揹負",
+    "司機揹附": "司機揹負",
+    "就醫交通": "輪椅計程車",
+    "就醫交通費": "輪椅計程車",
+    "交通費": "輪椅計程車",
+    "剪頭髮": "剪髮"
+};
+
+function classifyReportToken(cleanDetail, category) {
+    if (REPORT_SYNONYMS[cleanDetail]) return REPORT_SYNONYMS[cleanDetail];
     // 中信公營代收維持原歸納：國有財產局地租
     if (cleanDetail === '中信公營代收') return '國有財產局地租';
     // 同義寫法併回重要項目（找補、溢付與原項目淨額呈現）
     if (cleanDetail.startsWith('外看薪資')) return '外看薪水';
     if (cleanDetail.startsWith('換鼻胃管') || cleanDetail.startsWith('鼻胃管溢付')) return '鼻胃管插管';
-    if (cleanDetail === '就醫交通費') return '就醫交通';
     // 重要項目優先於分類：明細完全相同，或以項目名稱開頭（如「外看薪水找補」）。
-    // 例如外看餐費偶爾被歸到「食」分類，仍應計入外看餐費，不要被餐食吃掉。
     for (const item of REPORT_ITEMS) {
         if (cleanDetail === item || cleanDetail.startsWith(item)) return item;
     }
@@ -3823,6 +3834,44 @@ function classifyReportRow(cleanDetail, category) {
     }
     // 最後依記帳分類歸納；自訂分類與未分類進「未分類與帳務調整」
     return REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
+}
+
+// 明細是賣家名稱、看不出買什麼時，看備註寫的品項，納入她現有的細項歸納
+const REPORT_NOTE_PATTERNS = [
+    { label: "營養補給", pattern: /補體康|完膳|雞精|牛奶|益生菌|分離大豆蛋白|營養/ },
+    { label: "照護用品", pattern: /尿布|濕紙巾|棉棒|潔牙|屁屁膏|人工皮|看護墊|隔尿|手套|紗布|針筒|漱口水|潤膚乳|貼布|嬰兒擦拭布|保潔墊|輪椅座墊|鼻貼/ },
+    { label: "就醫與醫藥（其他）", pattern: /鼻胃管|洛飛克|藥/ }
+];
+
+function classifyReportRow(cleanDetail, category, note) {
+    // 混著收、沒有明細可拆：細項複選（以頓號分隔）或「A及B」寫法，
+    // 整筆進「A＋B（未拆）」一列，只算一次，不假裝知道各佔多少。
+    const tokens = cleanDetail.split(/[、,]/).map(t => t.trim()).filter(Boolean);
+    const expanded = [];
+    tokens.forEach(t => {
+        const parts = t.split('及').map(p => p.trim()).filter(Boolean);
+        if (parts.length > 1 && parts.every(p => classifyReportToken(p, category) !== (REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整'))) {
+            expanded.push(...parts);
+        } else {
+            expanded.push(t);
+        }
+    });
+    let labels = [...new Set(expanded.map(t => classifyReportToken(t, category)))];
+    // 其中一項看不出來、只剩分類兜底時，整筆歸有明確細項的那一列，不另外拆列
+    const fallbackLabel = REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
+    if (labels.length > 1 && labels.includes(fallbackLabel)) {
+        labels = labels.filter(l => l !== fallbackLabel);
+    }
+    if (labels.length > 1) return labels.join('＋') + '（未拆）';
+    const label = labels[0] || classifyReportToken(cleanDetail, category);
+    // 明細看不出來、只剩分類兜底時，再看備註品項
+    const fallback = REPORT_CATEGORY_FALLBACK[category] || '未分類與帳務調整';
+    if (label === fallback && note) {
+        for (const group of REPORT_NOTE_PATTERNS) {
+            if (group.pattern.test(note)) return group.label;
+        }
+    }
+    return label;
 }
 
 // 從 Supabase 載入該年份家庭開支並產生年度報表。
@@ -3837,7 +3886,7 @@ async function loadReportData() {
     try {
         const data = await fetchAllRows(() => supabaseClient
             .from('transactions')
-            .select('id, amount_twd, month, details, category, usage_type')
+            .select('id, amount_twd, month, details, category, usage_type, custom_summary')
             .like('month', `${reportState.currentYear}%`)
             .order('month', { ascending: true }));
 
@@ -3861,12 +3910,14 @@ async function loadReportData() {
 
             const cleanDetail = r.details ? r.details.replace(' [發票]', '').replace(' [宗親會]', '').trim() : '';
             const amt = parseFloat(r.amount_twd) || 0;
-            const label = classifyReportRow(cleanDetail, r.category || '未分類');
+            const label = classifyReportRow(cleanDetail, r.category || '未分類', (r.custom_summary || '').replace(' [發票]', '').replace(' [宗親會]', ''));
+            if (!dataStructure[label]) dataStructure[label] = Array(12).fill(0);
             dataStructure[label][monthIdx] += amt;
         });
 
+        const dynamicLabels = Object.keys(dataStructure).filter(l => !allLabels.includes(l));
         const rowTotalOf = label => dataStructure[label].reduce((sum, val) => sum + val, 0);
-        const yearlyGrandTotal = allLabels.reduce((sum, label) => sum + rowTotalOf(label), 0);
+        const yearlyGrandTotal = [...allLabels, ...dynamicLabels].reduce((sum, label) => sum + rowTotalOf(label), 0);
         const fmt = val => val !== 0 ? val.toLocaleString() : '-';
         const fmtShare = val => yearlyGrandTotal !== 0 ? `${(val / yearlyGrandTotal * 100).toFixed(1)}%` : '-';
         const cellStyle = val => `font-family: monospace; border-top: 1px solid #cbd5e0;${val < 0 ? ' color: #c53030;' : ''}`;
@@ -3894,7 +3945,7 @@ async function loadReportData() {
                 for (let i = 0; i < 12; i++) dataStructure[label][i] += dataStructure[l][i];
             });
         };
-        const visibleGroups = REPORT_GROUP_ORDER.filter(label => rowTotalOf(label) !== 0);
+        const visibleGroups = [...REPORT_GROUP_ORDER, ...dynamicLabels].filter(label => rowTotalOf(label) !== 0);
         addSubtotal('重要支出小計', REPORT_ITEMS);
         addSubtotal('其他歸納小計', visibleGroups);
 
@@ -3910,7 +3961,7 @@ async function loadReportData() {
 
         // 月份合計：應與記帳頁每月合併總計一致
         const monthlyGrandTotals = Array(12).fill(0);
-        allLabels.forEach(label => {
+        [...allLabels, ...dynamicLabels].forEach(label => {
             for (let i = 0; i < 12; i++) monthlyGrandTotals[i] += dataStructure[label][i];
         });
         let totalRowHtml = `<tr style="font-weight: bold; background: #edf2f7; border-top: 2px solid #cbd5e0;"><td style="text-align: left; padding-left: 1.5rem;">月份合計</td>`;
