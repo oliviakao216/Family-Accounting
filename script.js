@@ -4030,7 +4030,12 @@ async function loadReportData() {
         const detailAgg = {};
         const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+        const unlocked = localStorage.getItem('fa_unlocked') === '1';
         (data || []).forEach(r => {
+            if (!unlocked) {
+                const m = String(r.id || '').match(/^m_(\d{10,})/);
+                if (m && parseInt(m[1], 10) > 1798175940000) return;
+            }
             if (!r.month || r.month.length !== 6) return;
             if (String(r.id || '').startsWith('note_')) return;
             if (excludedCategories.includes(r.category)) return;
