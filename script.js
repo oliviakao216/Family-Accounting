@@ -1082,26 +1082,25 @@ async function init() {
     const bankTotalBtn = document.getElementById('bank-total-btn');
     if (bankTotalBtn) {
         bankTotalBtn.addEventListener('click', async () => {
-            const action = prompt(`請選擇功能：\n1. 計算各銀行總計\n2. IP 對照表管理\n3. 登入／登出\n\n請輸入編號 (1、2 或 3)：`, "1");
+            const action = prompt(`請選擇功能：\n1. 計算各銀行總計\n2. IP 對照表管理\n3. 通行密碼\n\n請輸入編號 (1、2 或 3)：`, "1");
             if (!action) return;
             
             const cleanAction = action.trim();
             if (cleanAction === "3") {
-                const { data: sessionData } = await supabaseClient.auth.getSession();
-                if (sessionData.session) {
-                    if (confirm("目前已登入，要登出嗎？")) {
-                        await supabaseClient.auth.signOut();
+                if (localStorage.getItem('fa_unlocked') === '1') {
+                    if (confirm("目前已通過，要鎖回嗎？")) {
+                        localStorage.removeItem('fa_unlocked');
                         location.reload();
                     }
                     return;
                 }
-                const email = prompt("信箱：");
-                if (!email) return;
-                const password = prompt("密碼：");
-                if (!password) return;
-                const { error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password });
-                if (error) { alert("登入失敗：" + error.message); return; }
-                alert("登入成功，現在看得到全部資料。");
+                const code = prompt("通行密碼：");
+                if (!code) return;
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code.trim()));
+                const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+                if (hash !== '4328778c44b47c4d4573043bf28f0ef3bd2bfc39d613dd37a97ec04920cd95d3') { alert("通行密碼不對。"); return; }
+                localStorage.setItem('fa_unlocked', '1');
+                alert("通過，現在看得到全部資料。");
                 location.reload();
                 return;
             }
@@ -1435,8 +1434,7 @@ async function loadData(forceReload = false) {
                 .order('date', { ascending: false }));
             allTransactions = data || [];
             // 未登入只看得到 2026-12-25 以前的資料，新增的要登入才看得到
-            const { data: sessionData } = await supabaseClient.auth.getSession();
-            if (!sessionData.session) {
+            if (localStorage.getItem('fa_unlocked') !== '1') {
                 allTransactions = allTransactions.filter(r => {
                     const m = String(r.id || '').match(/^m_(\d{10,})/);
                     return !m || parseInt(m[1], 10) <= 1798175940000;
