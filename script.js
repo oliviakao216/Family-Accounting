@@ -1082,10 +1082,29 @@ async function init() {
     const bankTotalBtn = document.getElementById('bank-total-btn');
     if (bankTotalBtn) {
         bankTotalBtn.addEventListener('click', async () => {
-            const action = prompt(`請選擇功能：\n1. 計算各銀行總計\n2. IP 對照表管理\n\n請輸入編號 (1 或 2)：`, "1");
+            const action = prompt(`請選擇功能：\n1. 計算各銀行總計\n2. IP 對照表管理\n3. 登入／登出\n\n請輸入編號 (1、2 或 3)：`, "1");
             if (!action) return;
             
             const cleanAction = action.trim();
+            if (cleanAction === "3") {
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                if (sessionData.session) {
+                    if (confirm("目前已登入，要登出嗎？")) {
+                        await supabaseClient.auth.signOut();
+                        location.reload();
+                    }
+                    return;
+                }
+                const email = prompt("信箱：");
+                if (!email) return;
+                const password = prompt("密碼：");
+                if (!password) return;
+                const { error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password });
+                if (error) { alert("登入失敗：" + error.message); return; }
+                alert("登入成功，現在看得到全部資料。");
+                location.reload();
+                return;
+            }
             if (cleanAction === "1") {
                 if (!state.bankRecords || state.bankRecords.length === 0) {
                     alert("當前月份無交易紀錄，無法計算銀行總計。");
@@ -1415,6 +1434,14 @@ async function loadData(forceReload = false) {
                 .select('*')
                 .order('date', { ascending: false }));
             allTransactions = data || [];
+            // 未登入只看得到 2026-12-25 以前的資料，新增的要登入才看得到
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+            if (!sessionData.session) {
+                allTransactions = allTransactions.filter(r => {
+                    const m = String(r.id || '').match(/^m_(\d{10,})/);
+                    return !m || parseInt(m[1], 10) <= 1798175940000;
+                });
+            }
             isAllDataLoaded = true;
         } catch (error) {
             console.error("雲端載入失敗:", error);
